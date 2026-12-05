@@ -5,12 +5,16 @@ on:
       - feature/2026-11-11-digital-garage-sale-safespot-fixture-r0
       - feature/acre-era-awin-feed-intake-r0
       - feature/acre-era-awin-real-feed-compat-r1
+      - feature/acre-era-awin-feed-discovery-r2
     paths:
       - "src/lib/awin/**"
+      - "src/components/admin/awin-feed-list-preview.tsx"
+      - "src/components/admin/awin-supplier-intake.tsx"
       - "src/lib/watchtower/supplier-access.ts"
       - "src/app/api/admin/awin/**"
       - "src/components/admin/awin-feed-preview.tsx"
       - "src/app/admin/suppliers/page.tsx"
+      - "tests/awin-feed-list-r0.test.mjs"
       - "tests/awin-product-feed-r0.test.mjs"
       - "package.json"
       - ".github/workflows/acre-era-awin-feed-r0.yml"
