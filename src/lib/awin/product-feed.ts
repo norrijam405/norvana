@@ -6,7 +6,7 @@ export type AwinFeedCandidate = {
   eligibleForReview: boolean; reviewReasons: string[];
 };
 export type AwinFeedPreview = { totalRows: number; candidateCount: number; rejectedCount: number; candidates: AwinFeedCandidate[]; disclaimer: string; };
-export type AwinFeedOptions = { advertiserId?: string; advertiserName?: string };
+export type AwinFeedOptions = { advertiserId?: string; advertiserName?: string; advertiserCurrency?: string };
 function parseCsv(text: string, delimiter: string): string[][] {
   const rows: string[][] = []; let row: string[] = []; let field = ""; let quoted = false;
   for (let i = 0; i < text.length; i += 1) {
@@ -39,8 +39,17 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
   if (Buffer.byteLength(input, "utf8") > 2_000_000) throw new Error("Feed is too large. Upload a filtered CSV under 2 MB.");
   const clean = input.replace(/^\uFEFF/, "");
   const firstLine = clean.split(/\r?\n/, 1)[0] || "";
-  const delimiters = [",", "\t", ";"];
-  const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const delimiters = [",", ";", "|", "\t"];
+  let delimiter = ",", best = -1;
+  for (const candidate of delimiters) {
+    let count = 0, quoted = false;
+    for (let i = 0; i < firstLine.length; i += 1) {
+      if (firstLine[i] === '"' && firstLine[i + 1] === '"') { i += 1; continue; }
+      if (firstLine[i] === '"') quoted = !quoted;
+      else if (!quoted && firstLine[i] === candidate) count += 1;
+    }
+    if (count > best) { best = count; delimiter = candidate; }
+  }
   const rows = parseCsv(clean, delimiter);
   if (rows.length < 2) throw new Error("The feed needs a header row and at least one product row.");
   if (rows.length > 2_001) throw new Error("Feed contains more than 2,000 rows. Filter it in Awin before uploading.");
@@ -51,7 +60,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     for (const name of names) { const p = index.get(name); if (p !== undefined) return (row[p] || "").trim(); }
     return "";
   };
-  const required = ["product_name", "currency"];
+  const required = ["product_name"];
   const missing = required.filter((name) => !index.has(name));
   if (!index.has("price") && !index.has("search_price")) missing.push("price");
   if (missing.length) throw new Error("Awin feed is missing required columns: " + missing.join(", ") + ".");
@@ -65,25 +74,29 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const name = value(row, "product_name");
     const merchantName = value(row, "merchant_name", "advertiser_name") || (options.advertiserName || "").trim();
     const merchantId = value(row, "merchant_id", "advertiser_id") || (options.advertiserId || "").trim();
-    const currency = value(row, "currency").toUpperCase();
+    const currency = (value(row, "currency") || options.advertiserCurrency || "").toUpperCase();
     const priceRaw = value(row, "price", "search_price");
     const price = /^\d+(?:\.\d{1,2})?$/.test(priceRaw) ? Number(priceRaw) : NaN;
     const productUrl = httpsUrl(value(row, "deep_link", "aw_deep_link"));
     const imageUrl = httpsUrl(value(row, "image_url", "aw_image_url", "large_image"));
+    const hasStockField = index.has("in_stock") || index.has("instock");
     const stockRaw = value(row, "in_stock", "instock");
     const stockStatus = value(row, "stock_status");
     const quantityRaw = value(row, "stock_quantity", "number_available", "stockquant");
     const quantity = /^\d+$/.test(quantityRaw) ? Number(quantityRaw) : null;
     const saleRaw = value(row, "is_for_sale", "forsale");
+    const stockSaysOut = hasStockField && (stockRaw === "" || stockRaw === "0");
+    const stockSaysIn = hasStockField && stockRaw !== "" && stockRaw !== "0";
     const availability: AwinFeedCandidate["availability"] =
-      no(stockRaw) || no(stockStatus) || no(saleRaw) || quantity === 0 ? "OUT_OF_STOCK" :
-      yes(stockRaw) || yes(stockStatus) || (quantity !== null && quantity > 0) ? "IN_STOCK" : "UNKNOWN";
+      stockSaysOut || no(stockStatus) || quantity === 0 ? "OUT_OF_STOCK" :
+      stockSaysIn || yes(stockStatus) || (quantity !== null && quantity > 0) ? "IN_STOCK" : "UNKNOWN";
     const category = value(row, "merchant_category", "category_name", "product_type");
     const description = value(row, "description", "product_short_description");
     const reasons: string[] = [];
-    if (!productId || !name || !merchantName || !merchantId) reasons.push("Missing product or advertiser identity; upload one advertiser feed and provide its ID and name");
+    if (!productId || productId.length > 75 || /[\u0000-\u001f\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
     if (!Number.isFinite(price) || price <= 0) reasons.push("Missing or invalid product price");
-    if (currency !== "USD") reasons.push("Only USD product feeds are eligible for this US-first review");
+    if (!currency) reasons.push("Feed currency is blank; confirm the advertiser programme currency before review");
+    else if (currency !== "USD") reasons.push("Only USD product feeds are eligible for this US-first review");
     if (!productUrl) reasons.push("Missing or invalid HTTPS Awin tracking link");
     if (!imageUrl) reasons.push("Missing valid HTTPS product image; image rights also require review");
     if (availability !== "IN_STOCK") reasons.push(availability === "OUT_OF_STOCK" ? "Advertiser reports out of stock" : "Stock is not explicitly verified");
