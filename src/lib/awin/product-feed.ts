@@ -80,6 +80,10 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const trackingUrl = httpsUrl(value(row, "aw_deep_link", "awin_deep_link"));
     const directUrl = httpsUrl(value(row, "deep_link", "merchant_deep_link"));
     const productUrl = trackingUrl || directUrl;
+    const trackingHostAllowed = Boolean(trackingUrl && ["awin1.com", "tidd.ly"].some((host) => {
+      const hostname = new URL(trackingUrl).hostname.toLowerCase();
+      return hostname === host || hostname.endsWith("." + host);
+    }));
     const imageUrl = httpsUrl(value(row, "aw_image_url", "image_url", "large_image"));
     const hasStockField = index.has("in_stock") || index.has("instock");
     const stockRaw = value(row, "in_stock", "instock");
@@ -104,6 +108,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     else if (currency !== "USD") reasons.push("Only USD product feeds are eligible for this US-first review");
     if (!productUrl) reasons.push("Missing or invalid HTTPS product link");
     if (!trackingUrl) reasons.push("Missing publisher tracking link; include Awin aw_deep_link so referrals earn tracked commission");
+    else if (!trackingHostAllowed) reasons.push("Publisher tracking link host is not an approved Awin tracking domain");
     if (!imageUrl) reasons.push("Missing valid HTTPS product image; image rights also require review");
     if (availability !== "IN_STOCK") reasons.push(availability === "OUT_OF_STOCK" ? "Advertiser reports out of stock" : "Stock is not explicitly verified");
     if (saleRaw && no(saleRaw)) reasons.push("Advertiser marks product as not for sale");
@@ -115,7 +120,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     candidates.push({
       productId, name: name.slice(0, 180), merchantId, merchantName: merchantName.slice(0, 160),
       price, currency, category: category.slice(0, 120), description: description.slice(0, 1200),
-      productUrl, trackingLinkVerified: Boolean(trackingUrl), imageUrl, deliveryCost: value(row, "delivery_cost") || null,
+      productUrl, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
       deliveryTime: value(row, "delivery_time") || null, lastUpdated: lastUpdated || null,
       brandName: brandName || null, commissionGroup: commissionGroup || null, availability,
       eligibleForReview: reasons.length === 0, reviewReasons: reasons,
