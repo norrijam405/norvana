@@ -35,8 +35,13 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
     } catch (error) { setMessage(error instanceof Error ? error.message : "Awin feed preview failed."); }
     finally { setBusy(false); }
   }
+  const MAX_DRAFT_BATCH = 20;
   function toggleSelected(productId: string, checked: boolean) {
-    setSelectedIds((current) => checked ? [...new Set([...current, productId])] : current.filter((id) => id !== productId));
+    setSelectedIds((current) => {
+      if (!checked) return current.filter((id) => id !== productId);
+      if (current.includes(productId) || current.length >= MAX_DRAFT_BATCH) return current;
+      return [...current, productId];
+    });
   }
   async function stageSelected() {
     if (!preview || !selectedIds.length) { setMessage("Select at least one qualified product first."); return; }
@@ -44,7 +49,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
       setMessage("Confirm advertiser-program approval and image rights, then provide both evidence references before staging.");
       return;
     }
-    const chosen = preview.candidates.filter((item) => selectedIds.includes(item.productId) && item.eligibleForReview && item.trackingLinkVerified);
+    const chosen = preview.candidates.filter((item) => selectedIds.includes(item.productId) && item.eligibleForReview && item.trackingLinkVerified).slice(0, MAX_DRAFT_BATCH);
     if (!chosen.length) { setMessage("No selected products have verified stock, a publisher tracking link, and complete feed data."); return; }
     setStaging(true); setMessage(""); setStageResults([]);
     const results: StageResult[] = [];
@@ -97,7 +102,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
       </div>
       {preview.candidates.slice(0, 100).map((candidate) => <article key={candidate.merchantName + ":" + candidate.productId} className="rounded-xl border border-white/10 bg-black/20 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidate.productId)} onChange={(event) => toggleSelected(candidate.productId,event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500"/> : <span className="mt-1 h-4 w-4"/>}
+          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidate.productId)} disabled={!selectedIds.includes(candidate.productId) && selectedIds.length >= MAX_DRAFT_BATCH} onChange={(event) => toggleSelected(candidate.productId,event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500 disabled:opacity-30"/> : <span className="mt-1 h-4 w-4"/>}
             <div><p className="font-semibold">{candidate.name}</p><p className="mt-1 text-xs text-white/45">{candidate.merchantName} · {candidate.brandName || candidate.category || "Uncategorized"} · {candidate.productId}</p><p className="mt-1 text-xs text-white/35">{candidate.commissionGroup ? "Commission group: " + candidate.commissionGroup + " · " : ""}{candidate.deliveryTime ? "Delivery: " + candidate.deliveryTime : "Delivery time not supplied"}</p></div>
           </div>
           <span className={candidate.eligibleForReview && candidate.trackingLinkVerified ? "rounded-full border border-emerald-300/30 px-3 py-1 text-xs text-emerald-200" : "rounded-full border border-amber-300/30 px-3 py-1 text-xs text-amber-200"}>{candidate.eligibleForReview && candidate.trackingLinkVerified ? "READY FOR DRAFT REVIEW" : candidate.trackingLinkVerified ? candidate.availability : "TRACKING LINK / DATA HOLD"}</span>
@@ -109,6 +114,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
       {eligibleCount ? <section className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-300/[0.04] p-4">
         <p className="font-semibold text-amber-100">Required before draft staging</p>
         <p className="mt-1 text-xs leading-5 text-white/55">These confirmations are required by the existing affiliate importer. Staging creates private draft products only; it does not publish them or create orders.</p>
+        <p className="mt-2 text-xs text-amber-100/80">Safety cap: no more than {MAX_DRAFT_BATCH} products can be staged in one batch. Review a small batch before starting another.</p>
         <label className="mt-3 flex items-start gap-2 text-sm text-white/75"><input type="checkbox" checked={programApproved} onChange={(event) => setProgramApproved(event.target.checked)} className="mt-1 accent-emerald-500"/>I confirm Acre Era is approved for this advertiser programme and its terms permit this referral.</label>
         <label className="mt-3 flex items-start gap-2 text-sm text-white/75"><input type="checkbox" checked={imageRightsConfirmed} onChange={(event) => setImageRightsConfirmed(event.target.checked)} className="mt-1 accent-emerald-500"/>I confirm the programme permits use of the selected product image on Acre Era.</label>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
