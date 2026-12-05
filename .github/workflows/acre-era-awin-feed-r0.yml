@@ -14,7 +14,6 @@ on:
       - "src/app/api/admin/awin/**"
       - "src/components/admin/awin-feed-preview.tsx"
       - "src/app/admin/suppliers/page.tsx"
-      - "tests/awin-feed-list-r0.test.mjs"
       - "tests/awin-product-feed-r0.test.mjs"
       - "package.json"
       - ".github/workflows/acre-era-awin-feed-r0.yml"
