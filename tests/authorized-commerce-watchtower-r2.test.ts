@@ -211,7 +211,7 @@ test("Partner Market has its own curation and archive surfaces", async () => {
   assert.match(market, /AFFILIATE_REFERRAL/);
   assert.match(market, /partnerCollections/);
   assert.match(archive, /partner_collection|partnerCollection/i);
-  assert.match(client, /Partner checkout/);
+  assert.match(client, /Buy from partner/);
   assert.match(client, /Acre Era may earn a commission/);
   assert.match(client, /\/partners\/archive/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS partner_collections/);
