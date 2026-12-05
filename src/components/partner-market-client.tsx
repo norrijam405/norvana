@@ -169,6 +169,12 @@ export function PartnerMarketClient({
           </div>
         </section>
 
+        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+          <div className="flex justify-center">
+            <Link href="/partners/archive" className="rounded-xl border border-soil/15 px-5 py-3 text-sm font-semibold text-soil hover:bg-soil/5">Browse past Partner Finds</Link>
+          </div>
+        </section>
+
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-5 md:grid-cols-3">
             {[
