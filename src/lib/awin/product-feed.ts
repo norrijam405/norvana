@@ -1,7 +1,7 @@
 export type AwinFeedCandidate = {
   productId: string; name: string; merchantId: string; merchantName: string;
   price: number; currency: string; category: string; description: string;
-  productUrl: string; trackingLinkVerified: boolean; imageUrl: string | null; deliveryCost: string | null;
+  productUrl: string; previewUrl: string | null; trackingLinkVerified: boolean; imageUrl: string | null; deliveryCost: string | null;
   deliveryTime: string | null; lastUpdated: string | null; brandName: string | null; commissionGroup: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[];
 };
@@ -120,7 +120,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     candidates.push({
       productId, name: name.slice(0, 180), merchantId, merchantName: merchantName.slice(0, 160),
       price, currency, category: category.slice(0, 120), description: description.slice(0, 1200),
-      productUrl, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
+      productUrl, previewUrl: directUrl || null, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
       deliveryTime: value(row, "delivery_time") || null, lastUpdated: lastUpdated || null,
       brandName: brandName || null, commissionGroup: commissionGroup || null, availability,
       eligibleForReview: reasons.length === 0, reviewReasons: reasons,
