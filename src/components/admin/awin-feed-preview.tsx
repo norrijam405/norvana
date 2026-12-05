@@ -2,9 +2,9 @@
 import { useState } from "react";
 type Candidate = { productId: string; name: string; merchantName: string; price: number; currency: string; category: string; productUrl: string; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN"; eligibleForReview: boolean; reviewReasons: string[]; };
 type Preview = { totalRows: number; candidateCount: number; rejectedCount: number; candidates: Candidate[]; disclaimer: string; imported: false; staged: false; published: false; };
-export function AwinFeedPreview() {
+export function AwinFeedPreview({ advertiserId, advertiserName }: { advertiserId: string; advertiserName: string }) {
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [preview, setPreview] = useState<Preview | null>(null);
-  const [advertiserId, setAdvertiserId] = useState(""); const [advertiserName, setAdvertiserName] = useState("");
+  const [advertiserCurrency, setAdvertiserCurrency] = useState("");
   async function handleFile(file?: File) {
     if (!file) return; setPreview(null); setMessage("");
     if (!file.name.toLowerCase().endsWith(".csv")) { setMessage("Choose the CSV file downloaded from Awin. Do not paste a feed URL or API key."); return; }
@@ -12,7 +12,7 @@ export function AwinFeedPreview() {
     setBusy(true);
     try {
       const csvText = await file.text();
-      const response = await fetch("/api/admin/awin/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ csvText, advertiserId, advertiserName }) });
+      const response = await fetch("/api/admin/awin/preview", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ csvText, advertiserId, advertiserName, advertiserCurrency }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || "Awin feed preview failed.");
       setPreview(body as Preview);
@@ -23,11 +23,11 @@ export function AwinFeedPreview() {
     <div className="flex flex-wrap items-start justify-between gap-4"><div>
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">Affiliate inventory · Awin</p>
       <h2 className="mt-2 font-display text-2xl font-black">Bring real products into Finds</h2>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-white/55">Upload one advertiser's Awin product-feed CSV. Awin's standard product rows do not guarantee advertiser identity columns, so enter the advertiser shown in Awin when those fields are absent.</p>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-white/55">Upload one advertiser's Awin product-feed CSV. Choose the advertiser in the feed-list panel above; the feed currency must be present or explicitly confirmed here.</p>
     </div></div>
     <div className="mt-5 grid gap-3 md:grid-cols-2">
-      <label className="text-xs text-white/55">Awin advertiser ID <input value={advertiserId} onChange={(event) => setAdvertiserId(event.target.value)} maxLength={80} placeholder="Advertiser ID from Awin" className="mt-2 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-sm text-white outline-none focus:border-emerald-300/50" /></label>
-      <label className="text-xs text-white/55">Advertiser name <input value={advertiserName} onChange={(event) => setAdvertiserName(event.target.value)} maxLength={160} placeholder="Advertiser name from Awin" className="mt-2 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-sm text-white outline-none focus:border-emerald-300/50" /></label>
+      <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-white/55 md:col-span-2">Selected advertiser: <strong className="text-white">{advertiserName || "Not selected"}</strong> · ID {advertiserId || "—"}. Choose it above from your Awin feed list.</div>
+      <label className="text-xs text-white/55">Programme currency override <input value={advertiserCurrency} onChange={(event) => setAdvertiserCurrency(event.target.value.toUpperCase().slice(0,3))} maxLength={3} placeholder="Only if feed currency is blank (e.g. USD)" className="mt-2 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-sm text-white outline-none focus:border-emerald-300/50" /></label>
     </div>
     <div className="mt-4 flex flex-wrap items-center gap-3"><label className="cursor-pointer rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-600">
       {busy ? "Reading feed…" : "Upload Awin CSV"}<input type="file" accept=".csv,text/csv" className="sr-only" disabled={busy} onChange={(event) => void handleFile(event.target.files?.[0])} />
