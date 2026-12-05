@@ -46,6 +46,14 @@ export async function POST(req: NextRequest) {
   const rightsEvidenceRef = clean(body.rightsEvidenceRef, 1500);
   const programEvidenceRef = clean(body.programEvidenceRef, 1500);
   const priceObservedAt = clean(body.priceObservedAt, 80);
+  const advertiserId = clean(body.advertiserId, 80);
+  const feedId = clean(body.feedId, 80);
+  const feedName = clean(body.feedName, 255);
+  const region = clean(body.region, 80);
+  const stockState = clean(body.stockState, 40);
+  const deliveryCost = clean(body.deliveryCost, 80);
+  const deliveryTime = clean(body.deliveryTime, 120);
+  const commissionGroup = clean(body.commissionGroup, 120);
   const price = Number(body.price);
 
   const provider = providerBySlug(providerSlug);
@@ -101,6 +109,16 @@ export async function POST(req: NextRequest) {
     priceObservedAt: priceObservedAt || null,
     destinationHost: destination.url.hostname.toLowerCase(),
     importedAt: new Date().toISOString(),
+    source: "AWIN_PRODUCT_FEED",
+    advertiserId: advertiserId || null,
+    advertiserName: externalSellerName,
+    feedId: feedId || null,
+    feedName: feedName || null,
+    region: region || null,
+    stockState: stockState || "UNKNOWN",
+    deliveryCost: deliveryCost || null,
+    deliveryTime: deliveryTime || null,
+    commissionGroup: commissionGroup || null,
   };
 
   const [existing] = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
@@ -121,12 +139,12 @@ export async function POST(req: NextRequest) {
     sourceProviderSlug: providerSlug,
     brandName,
     productCondition: "NEW",
-    authorizationState: "AFFILIATE_PROGRAM_APPROVED",
+    authorizationState: "AFFILIATE_APPROVED",
     imageRightsState: imageUrl ? "AFFILIATE_FEED_AUTHORIZED" : "LEGACY_UNVERIFIED",
     externalCheckoutUrl: destination.url.toString(),
     externalSellerName,
     affiliateNetwork: clean(body.affiliateNetwork, 120) || null,
-    affiliateProgram: provider.name,
+    affiliateProgram: clean(body.affiliateProgram, 255) || provider.name,
     externalProductId,
     productEvidence: evidence,
     images: imageUrl ? [imageUrl] : [],
