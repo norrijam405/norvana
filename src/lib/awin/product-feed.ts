@@ -93,7 +93,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const category = value(row, "merchant_category", "category_name", "product_type");
     const description = value(row, "description", "product_short_description");
     const reasons: string[] = [];
-    if (!productId || productId.length > 75 || /[\\u0000-\\u001f\\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
+    if (!productId || productId.length > 75 || /[\u0000-\\u001f\\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
     if (!Number.isFinite(price) || price <= 0) reasons.push("Missing or invalid product price");
     if (!currency) reasons.push("Feed currency is blank; confirm the advertiser programme currency before review");
     else if (currency !== "USD") reasons.push("Only USD product feeds are eligible for this US-first review");
