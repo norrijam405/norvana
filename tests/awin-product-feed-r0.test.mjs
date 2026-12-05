@@ -20,7 +20,7 @@ test("accepts publisher stock_status and stock_quantity aliases", () => {
   assert.equal(result.candidates[0].availability, "IN_STOCK");
 });
 test("accepts documented legacy awin XML-mapped CSV column names", () => {
-  const csv = "product_id,product_name,price,currency,deep_link,large_image,instock,forsale,merchant_category\n123,Oak Basket,29.99,USD,https://awin.example/track,https://cdn.example/item.jpg,1,1,Home";
+  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,large_image,instock,forsale,merchant_category\n123,Oak Basket,29.99,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1,1,Home";
   const result = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(result.candidates[0].eligibleForReview, true);
 });
@@ -66,7 +66,7 @@ test("fails closed on oversized, malformed, duplicate-header, and wrong-schema f
 });
 
 test("accepts Awin pipe-delimited publisher exports", () => {
-  const csv = "product_id|product_name|price|currency|deep_link|image_url|in_stock|is_for_sale|merchant_category\n123|Oak Basket|29.99|USD|https://awin.example/track|https://cdn.example/item.jpg|1|1|Home";
+  const csv = "product_id|product_name|price|currency|deep_link|aw_deep_link|image_url|in_stock|is_for_sale|merchant_category\n123|Oak Basket|29.99|USD|https://merchant.example/item|https://www.awin1.com/cread.php?awinmid=77|https://cdn.example/item.jpg|1|1|Home";
   const result = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(result.candidateCount, 1);
   assert.equal(result.candidates[0].eligibleForReview, true);
@@ -83,7 +83,7 @@ test("does not treat is_for_sale as proof of inventory", () => {
   assert.equal(result.candidates[0].availability, "UNKNOWN");
 });
 test("accepts a feed with blank currency only when programme currency is supplied", () => {
-  const csv = "product_id,product_name,price,deep_link,image_url,in_stock\n123,Oak Basket,29.99,https://awin.example/track,https://cdn.example/item.jpg,1";
+  const csv = "product_id,product_name,price,deep_link,aw_deep_link,image_url,in_stock\n123,Oak Basket,29.99,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1";
   const held = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(held.candidates[0].eligibleForReview, false);
   const reviewed = previewAwinProductFeed(csv, 100, {...advertiser, advertiserCurrency:"USD"});
@@ -150,21 +150,21 @@ test("rejects Awin product IDs with control characters or over 75 characters", (
 });
 
 test("prefers Awin aw_deep_link over untracked direct product link", () => {
-  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\\n123,Basket,20,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1";
+  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\n123,Basket,20,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1";
   const result = previewAwinProductFeed(csv,100,advertiser);
   assert.equal(result.candidates[0].productUrl,"https://www.awin1.com/cread.php?awinmid=77");
   assert.equal(result.candidates[0].trackingLinkVerified,true);
   assert.equal(result.candidates[0].eligibleForReview,true);
 });
 test("holds direct merchant links without publisher tracking URL", () => {
-  const csv = "product_id,product_name,price,currency,deep_link,image_url,in_stock\\n123,Basket,20,USD,https://merchant.example/item,https://cdn.example/item.jpg,1";
+  const csv = "product_id,product_name,price,currency,deep_link,image_url,in_stock\n123,Basket,20,USD,https://merchant.example/item,https://cdn.example/item.jpg,1";
   const result = previewAwinProductFeed(csv,100,advertiser);
   assert.equal(result.candidates[0].trackingLinkVerified,false);
   assert.equal(result.candidates[0].eligibleForReview,false);
   assert.ok(result.candidates[0].reviewReasons.some((reason) => reason.includes("aw_deep_link")));
 });
 test("holds fake publisher tracking links outside approved Awin tracking hosts", () => {
-  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\\n123,Basket,20,USD,https://merchant.example/item,https://fake.example/track,https://cdn.example/item.jpg,1";
+  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\n123,Basket,20,USD,https://merchant.example/item,https://fake.example/track,https://cdn.example/item.jpg,1";
   const result = previewAwinProductFeed(csv,100,advertiser);
   assert.equal(result.candidates[0].trackingLinkVerified,false);
   assert.equal(result.candidates[0].eligibleForReview,false);
