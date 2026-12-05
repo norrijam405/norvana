@@ -183,6 +183,9 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
   assert.match(source, /rightsEvidenceRef/);
   assert.match(source, /status: "draft"/);
   assert.match(source, /DRAFT_ONLY_NO_AUTO_PUBLISH/);
+  assert.match(source, /authorizationState: "AFFILIATE_APPROVED"/);
+  assert.match(source, /source: "AWIN_PRODUCT_FEED"/);
+  assert.match(source, /commissionGroup/);
   assert.doesNotMatch(source, /status: "active"/);
 });
 
