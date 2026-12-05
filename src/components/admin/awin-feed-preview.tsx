@@ -2,7 +2,7 @@
 import { useState } from "react";
 type Candidate = {
   productId: string; name: string; merchantName: string; price: number; currency: string;
-  category: string; productUrl: string; trackingLinkVerified: boolean;
+  category: string; productUrl: string; previewUrl: string | null; trackingLinkVerified: boolean;
   imageUrl: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[]; deliveryCost: string | null;
   deliveryTime: string | null; lastUpdated: string | null; brandName: string | null;
@@ -109,7 +109,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
         </div>
         <p className="mt-2 text-sm">${candidate.price.toFixed(2)} {candidate.currency}{candidate.deliveryCost ? " · Delivery " + candidate.deliveryCost : ""}</p>
         {!candidate.eligibleForReview || !candidate.trackingLinkVerified ? <p className="mt-1 text-xs text-amber-100/70">{candidate.reviewReasons.join(" · ")}</p> : null}
-        <a className="mt-2 inline-block text-xs text-indigo-200 underline" href={candidate.productUrl} target="_blank" rel="noreferrer">{candidate.trackingLinkVerified ? "Open Awin tracking link" : "Open untracked product page (not stageable)"}</a>
+        {candidate.previewUrl ? <a className="mt-2 inline-block text-xs text-indigo-200 underline" href={candidate.previewUrl} target="_blank" rel="noreferrer">Open merchant product page (no affiliate tracking click)</a> : <p className="mt-2 text-xs text-white/35">No separate merchant preview URL supplied.</p>}
       </article>)}
       {eligibleCount ? <section className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-300/[0.04] p-4">
         <p className="font-semibold text-amber-100">Required before draft staging</p>
