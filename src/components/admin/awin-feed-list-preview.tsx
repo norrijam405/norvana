@@ -14,7 +14,7 @@ export function AwinFeedListPreview({ onSelect }: { onSelect: (selection: Select
     setBusy(true);
     try {
       const parsed = parseAwinFeedList(await file.text());
-      setFeeds(parsed.sort((a,b) => (b.productCount ?? -1) - (a.productCount ?? -1)));
+      setFeeds(parsed.sort((a,b) => Number(b.joined && b.usRegion && b.awinFormat) - Number(a.joined && a.usRegion && a.awinFormat) || (b.productCount ?? -1) - (a.productCount ?? -1)));
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not read the Awin feed list."); }
     finally { setBusy(false); }
   }
