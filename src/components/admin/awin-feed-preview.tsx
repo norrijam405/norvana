@@ -57,7 +57,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
             description: item.description, externalSellerName: item.merchantName,
             destinationUrl: item.productUrl, imageUrl: item.imageUrl || "",
             rightsEvidenceRef: rightsEvidenceRef.trim(), programEvidenceRef: programEvidenceRef.trim(),
-            priceObservedAt: item.lastUpdated || new Date().toISOString(), price: item.price,
+            priceObservedAt: item.lastUpdated || "", price: item.price,
             programApproved, imageRightsConfirmed, affiliateNetwork: "Awin",
             affiliateProgram: advertiserName, niche: item.category || "affiliate",
             tags: [item.category, item.brandName || "", "Awin"].filter(Boolean),
