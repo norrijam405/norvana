@@ -153,6 +153,7 @@ test("prefers Awin aw_deep_link over untracked direct product link", () => {
   const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\n123,Basket,20,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1";
   const result = previewAwinProductFeed(csv,100,advertiser);
   assert.equal(result.candidates[0].productUrl,"https://www.awin1.com/cread.php?awinmid=77");
+  assert.equal(result.candidates[0].previewUrl,"https://merchant.example/item");
   assert.equal(result.candidates[0].trackingLinkVerified,true);
   assert.equal(result.candidates[0].eligibleForReview,true);
 });
