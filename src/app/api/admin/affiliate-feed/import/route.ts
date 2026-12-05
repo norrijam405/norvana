@@ -119,6 +119,7 @@ export async function POST(req: NextRequest) {
     deliveryCost: deliveryCost || null,
     deliveryTime: deliveryTime || null,
     commissionGroup: commissionGroup || null,
+    brandName: brandName || null,
   };
 
   const [existing] = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
