@@ -39,8 +39,17 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
   if (Buffer.byteLength(input, "utf8") > 2_000_000) throw new Error("Feed is too large. Upload a filtered CSV under 2 MB.");
   const clean = input.replace(/^\uFEFF/, "");
   const firstLine = clean.split(/\r?\n/, 1)[0] || "";
-  const delimiters = [",", "\t", ";"];
-  const delimiter = delimiters.sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const delimiters = [",", ";", "|", "\\t"];
+  let delimiter = ",", best = -1;
+  for (const candidate of delimiters) {
+    let count = 0, quoted = false;
+    for (let i = 0; i < firstLine.length; i += 1) {
+      if (firstLine[i] === '"' && firstLine[i + 1] === '"') { i += 1; continue; }
+      if (firstLine[i] === '"') quoted = !quoted;
+      else if (!quoted && firstLine[i] === candidate) count += 1;
+    }
+    if (count > best) { best = count; delimiter = candidate; }
+  }
   const rows = parseCsv(clean, delimiter);
   if (rows.length < 2) throw new Error("The feed needs a header row and at least one product row.");
   if (rows.length > 2_001) throw new Error("Feed contains more than 2,000 rows. Filter it in Awin before uploading.");
@@ -76,9 +85,11 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const quantityRaw = value(row, "stock_quantity", "number_available", "stockquant");
     const quantity = /^\d+$/.test(quantityRaw) ? Number(quantityRaw) : null;
     const saleRaw = value(row, "is_for_sale", "forsale");
+    const stockSaysOut = hasStockField && (stockRaw === "" || stockRaw === "0");
+    const stockSaysIn = hasStockField && stockRaw !== "" && stockRaw !== "0";
     const availability: AwinFeedCandidate["availability"] =
-      no(stockRaw) || no(stockStatus) || quantity === 0 || (hasStockField && stockRaw === "") ? "OUT_OF_STOCK" :
-      yes(stockRaw) || yes(stockStatus) || (quantity !== null && quantity > 0) ? "IN_STOCK" : "UNKNOWN";
+      stockSaysOut || no(stockStatus) || quantity === 0 ? "OUT_OF_STOCK" :
+      stockSaysIn || yes(stockStatus) || (quantity !== null && quantity > 0) ? "IN_STOCK" : "UNKNOWN";
     const category = value(row, "merchant_category", "category_name", "product_type");
     const description = value(row, "description", "product_short_description");
     const reasons: string[] = [];
