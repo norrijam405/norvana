@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { previewAwinProductFeed } from "../src/lib/awin/product-feed.ts";
+import { parseAwinFeedList } from "../src/lib/awin/feed-list.ts";
 const header = "product_id,product_name,price,currency,deep_link,image_url,in_stock,is_for_sale,merchant_category,delivery_cost,delivery_time,description";
 const advertiser = { advertiserId: "77", advertiserName: "Good Home" };
 test("accepts documented Awin publisher columns with advertiser context", () => {
@@ -87,4 +88,55 @@ test("accepts a feed with blank currency only when programme currency is supplie
   assert.equal(held.candidates[0].eligibleForReview, false);
   const reviewed = previewAwinProductFeed(csv, 100, {...advertiser, advertiserCurrency:"USD"});
   assert.equal(reviewed.candidates[0].eligibleForReview, true);
+});
+
+test("parses Awin pipe-delimited feed exports", () => {
+  const csv = "product_id|product_name|price|currency|deep_link|image_url|in_stock|is_for_sale|merchant_category\\n123|Oak Basket|29.99|USD|https://awin.example/track|https://cdn.example/item.jpg|1|1|Home";
+  const result = previewAwinProductFeed(csv, 100, advertiser);
+  assert.equal(result.candidateCount, 1);
+  assert.equal(result.candidates[0].eligibleForReview, true);
+});
+test("uses Awin stock semantics: blank/zero means out, any non-zero text means in", () => {
+  const base = "product_id,product_name,price,currency,deep_link,image_url,in_stock\\n";
+  const blank = previewAwinProductFeed(base + "1,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,",100,advertiser);
+  const zero = previewAwinProductFeed(base + "2,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,0",100,advertiser);
+  const textual = previewAwinProductFeed(base + "3,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,yes-ish",100,advertiser);
+  assert.equal(blank.candidates[0].availability,"OUT_OF_STOCK");
+  assert.equal(zero.candidates[0].availability,"OUT_OF_STOCK");
+  assert.equal(textual.candidates[0].availability,"IN_STOCK");
+});
+test("is_for_sale alone never proves inventory availability", () => {
+  const csv = "product_id,product_name,price,currency,deep_link,image_url,is_for_sale\\n123,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,1";
+  const result = previewAwinProductFeed(csv,100,advertiser);
+  assert.equal(result.candidates[0].availability,"UNKNOWN");
+});
+test("accepts missing feed currency only with explicit programme currency override", () => {
+  const csv = "product_id,product_name,price,deep_link,image_url,in_stock\\n123,Basket,20,https://awin.example/a,https://cdn.example/a.jpg,1";
+  assert.equal(previewAwinProductFeed(csv,100,advertiser).candidates[0].eligibleForReview,false);
+  assert.equal(previewAwinProductFeed(csv,100,{...advertiser,advertiserCurrency:"USD"}).candidates[0].eligibleForReview,true);
+});
+test("parses Awin feed-list metadata without returning private download URLs", () => {
+  const csv = "Advertiser ID,Advertiser Name,Primary Region,Membership Status,Datafeed Format,Feed ID,Feed Name,Language,Vertical,Last Imported,Last Checked,No of products,URL\\n85793,Home & Garden Co,US,active,Awin,94888,Home feed,English,Home,2026-12-01 10:00:00,2026-12-02 10:00:00,1250,https://productdata.awin.com/datafeed/download/apikey/SECRET_TOKEN";
+  const result = parseAwinFeedList(csv);
+  assert.equal(result.length,1);
+  assert.equal(result[0].advertiserName,"Home & Garden Co");
+  assert.equal(result[0].joined,true);
+  assert.equal(result[0].usRegion,true);
+  assert.equal(result[0].awinFormat,true);
+  assert.equal(result[0].productCount,1250);
+  assert.equal(JSON.stringify(result).includes("SECRET_TOKEN"),false);
+});
+test("parses Awin feed-list positional rows and excludes Google feeds from Awin-format flag", () => {
+  const csv = "85793,Home Co,US,active,Google,94888,Home feed,English,Home,2026-12-01,2026-12-02,900,https://productdata.awin.com/apikey/SECRET";
+  const result = parseAwinFeedList(csv);
+  assert.equal(result.length,1);
+  assert.equal(result[0].joined,true);
+  assert.equal(result[0].awinFormat,false);
+  assert.equal(JSON.stringify(result).includes("SECRET"),false);
+});
+test("supports semicolon and quoted delimiters in Awin feed-list CSV", () => {
+  const csv = 'Advertiser ID;Advertiser Name;Primary Region;Membership Status;Datafeed Format;Feed ID;Feed Name;Language;Vertical;Last Imported;Last Checked;No of products;URL\\n85793;"Home; Garden, Co";US;active;Awin;94888;Home;English;Home;2026-12-01;2026-12-02;1250;https://productdata.awin.com/apikey/SECRET';
+  const result = parseAwinFeedList(csv);
+  assert.equal(result[0].advertiserName,"Home; Garden, Co");
+  assert.equal(JSON.stringify(result).includes("SECRET"),false);
 });
