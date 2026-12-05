@@ -13,7 +13,7 @@ import { SUPPLIER_ACCESS_BOARD } from "@/lib/watchtower/supplier-access";
 import { CjRouteCheckPanel } from "@/components/admin/cj-route-check-panel";
 import { CjConnectionHealth } from "@/components/admin/cj-connection-health";
 import { CjDiscoveryScout } from "@/components/admin/cj-discovery-scout";
-import { AwinFeedPreview } from "@/components/admin/awin-feed-preview";
+import { AwinSupplierIntake } from "@/components/admin/awin-supplier-intake";
 
 export const dynamic = "force-dynamic";
 
@@ -148,7 +148,7 @@ export default async function SuppliersPage() {
 
         <CjConnectionHealth />
         <CjDiscoveryScout />
-        <AwinFeedPreview />
+        <AwinSupplierIntake />
         <div id="cj-route-check"><CjRouteCheckPanel /></div>
 
         <section id="supplier-roster" className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
