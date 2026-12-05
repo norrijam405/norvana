@@ -143,7 +143,7 @@ test("supports semicolon and quoted delimiters in Awin feed-list CSV", () => {
 
 test("rejects Awin product IDs with control characters or over 75 characters", () => {
   const header = "product_id,product_name,price,currency,deep_link,image_url,in_stock\\n";
-  const control = previewAwinProductFeed(header + "bad\\u0001id,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,1",100,advertiser);
+  const control = previewAwinProductFeed(header + "bad" + String.fromCharCode(1) + "id,Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,1",100,advertiser);
   const tooLong = previewAwinProductFeed(header + "x".repeat(76) + ",Basket,20,USD,https://awin.example/a,https://cdn.example/a.jpg,1",100,advertiser);
   assert.equal(control.candidates[0].eligibleForReview,false);
   assert.equal(tooLong.candidates[0].eligibleForReview,false);
