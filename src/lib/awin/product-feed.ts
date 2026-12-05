@@ -39,7 +39,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
   if (Buffer.byteLength(input, "utf8") > 2_000_000) throw new Error("Feed is too large. Upload a filtered CSV under 2 MB.");
   const clean = input.replace(/^\uFEFF/, "");
   const firstLine = clean.split(/\r?\n/, 1)[0] || "";
-  const delimiters = [",", ";", "|", "\\t"];
+  const delimiters = [",", ";", "|", "\t"];
   let delimiter = ",", best = -1;
   for (const candidate of delimiters) {
     let count = 0, quoted = false;
