@@ -25,8 +25,12 @@ on:
     branches:
       - feature/acre-era-awin-feed-intake-r0
       - feature/acre-era-awin-feed-discovery-r2
+      - feature/acre-era-awin-draft-staging-r3
     paths:
       - "src/lib/awin/**"
+      - "src/lib/commerce/provider-registry.ts"
+      - "src/app/api/admin/affiliate-feed/import/route.ts"
+      - "tests/authorized-commerce-watchtower-r2.test.ts"
       - "src/app/api/admin/awin/**"
       - "src/components/admin/awin-feed-preview.tsx"
       - "src/components/admin/awin-feed-list-preview.tsx"
