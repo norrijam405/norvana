@@ -102,7 +102,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
           </div>
           <span className={candidate.eligibleForReview && candidate.trackingLinkVerified ? "rounded-full border border-emerald-300/30 px-3 py-1 text-xs text-emerald-200" : "rounded-full border border-amber-300/30 px-3 py-1 text-xs text-amber-200"}>{candidate.eligibleForReview && candidate.trackingLinkVerified ? "READY FOR DRAFT REVIEW" : candidate.trackingLinkVerified ? candidate.availability : "TRACKING LINK / DATA HOLD"}</span>
         </div>
-        <p className="mt-2 text-sm">\${candidate.price.toFixed(2)} {candidate.currency}{candidate.deliveryCost ? " · Delivery " + candidate.deliveryCost : ""}</p>
+        <p className="mt-2 text-sm">${candidate.price.toFixed(2)} {candidate.currency}{candidate.deliveryCost ? " · Delivery " + candidate.deliveryCost : ""}</p>
         {!candidate.eligibleForReview || !candidate.trackingLinkVerified ? <p className="mt-1 text-xs text-amber-100/70">{candidate.reviewReasons.join(" · ")}</p> : null}
         <a className="mt-2 inline-block text-xs text-indigo-200 underline" href={candidate.productUrl} target="_blank" rel="noreferrer">{candidate.trackingLinkVerified ? "Open Awin tracking link" : "Open untracked product page (not stageable)"}</a>
       </article>)}
