@@ -15,7 +15,7 @@ test("accepts documented Awin publisher columns with advertiser context", () => 
   assert.equal(result.candidates[0].availability, "IN_STOCK");
 });
 test("accepts publisher stock_status and stock_quantity aliases", () => {
-  const csv = header.replace("in_stock", "stock_status").replace("is_for_sale", "stock_quantity") + '\n123,Oak Basket,29.99,USD,https://awin.example/track,https://cdn.example/basket.jpg,available,14,Home Decor,,,';
+  const csv = header.replace("in_stock", "stock_status").replace("is_for_sale", "stock_quantity") + '\n123,Oak Basket,29.99,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/basket.jpg,available,14,Home Decor,,,';
   const result = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(result.candidates[0].availability, "IN_STOCK");
 });
@@ -91,7 +91,7 @@ test("accepts a feed with blank currency only when programme currency is supplie
 });
 
 test("parses Awin pipe-delimited feed exports", () => {
-  const csv = "product_id|product_name|price|currency|deep_link|image_url|in_stock|is_for_sale|merchant_category\n123|Oak Basket|29.99|USD|https://awin.example/track|https://cdn.example/item.jpg|1|1|Home";
+  const csv = "product_id|product_name|price|currency|deep_link|aw_deep_link|image_url|in_stock|is_for_sale|merchant_category\n123|Oak Basket|29.99|USD|https://merchant.example/item|https://www.awin1.com/cread.php?awinmid=77|https://cdn.example/item.jpg|1|1|Home";
   const result = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(result.candidateCount, 1);
   assert.equal(result.candidates[0].eligibleForReview, true);
