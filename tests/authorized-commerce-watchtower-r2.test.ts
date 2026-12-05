@@ -17,6 +17,7 @@ import {
 test("provider registry covers the intended electronics, fashion, luxury and affiliate lanes", () => {
   const slugs = new Set(AUTHORIZED_COMMERCE_PROVIDERS.map((provider) => provider.slug));
   for (const slug of [
+    "awin-affiliate",
     "nike-authorized-retailer",
     "nike-affiliate",
     "apple-partner-network",
@@ -36,11 +37,18 @@ test("provider registry covers the intended electronics, fashion, luxury and aff
     assert.equal(slugs.has(slug), true, slug);
   }
 
+  assert.equal(providerBySlug("awin-affiliate")?.state, "QUALIFICATION_REQUIRED");
   assert.equal(providerBySlug("nike-affiliate")?.state, "APPLICATION_REQUIRED");
   assert.equal(providerBySlug("brandsgateway")?.state, "PAID_ACCESS_REQUIRED");
 });
 
 test("affiliate redirect policy is HTTPS and provider-host bound", () => {
+  const awinValid = evaluateAffiliateDestination({ providerSlug: "awin-affiliate", destinationUrl: "https://www.awin1.com/cread.php?awinmid=12345&awinaffid=6789" });
+  assert.equal(awinValid.ok, true);
+  const awinShort = evaluateAffiliateDestination({ providerSlug: "awin-affiliate", destinationUrl: "https://tidd.ly/example" });
+  assert.equal(awinShort.ok, true);
+  const awinDirect = evaluateAffiliateDestination({ providerSlug: "awin-affiliate", destinationUrl: "https://merchant.example/product" });
+  assert.equal(awinDirect.ok, false);
   const valid = evaluateAffiliateDestination({
     providerSlug: "nike-affiliate",
     destinationUrl: "https://www.nike.com/t/example",
@@ -175,6 +183,9 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
   assert.match(source, /rightsEvidenceRef/);
   assert.match(source, /status: "draft"/);
   assert.match(source, /DRAFT_ONLY_NO_AUTO_PUBLISH/);
+  assert.match(source, /authorizationState: "AFFILIATE_APPROVED"/);
+  assert.match(source, /source: "AWIN_PRODUCT_FEED"/);
+  assert.match(source, /commissionGroup/);
   assert.doesNotMatch(source, /status: "active"/);
 });
 
@@ -200,7 +211,7 @@ test("Partner Market has its own curation and archive surfaces", async () => {
   assert.match(market, /AFFILIATE_REFERRAL/);
   assert.match(market, /partnerCollections/);
   assert.match(archive, /partner_collection|partnerCollection/i);
-  assert.match(client, /Partner checkout/);
+  assert.match(client, /Buy from partner/);
   assert.match(client, /Acre Era may earn a commission/);
   assert.match(client, /\/partners\/archive/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS partner_collections/);

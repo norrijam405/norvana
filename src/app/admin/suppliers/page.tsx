@@ -64,7 +64,8 @@ export default async function SuppliersPage() {
 
         <nav aria-label="Supplier quick links" className="mt-5 flex flex-wrap gap-2">
           <a href="#cj-scout" className="rounded-xl bg-indigo-500 px-4 py-3 text-sm font-semibold text-white">Find products · CJ Scout</a>
-          <a href="#awin-feed-intake" className="rounded-xl border border-emerald-300/20 px-4 py-3 text-sm font-semibold text-emerald-100">Import affiliate inventory · Awin</a>
+          <a href="#awin-feed-discovery" className="rounded-xl border border-emerald-300/20 px-4 py-3 text-sm font-semibold text-emerald-100">Find Awin advertisers</a>
+          <a href="#awin-feed-intake" className="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80">Preview Awin products</a>
           <a href="#cj-route-check" className="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80">Check routes</a>
           <a href="#supplier-roster" className="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80">Supplier roster</a>
         </nav>

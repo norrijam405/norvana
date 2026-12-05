@@ -6,8 +6,12 @@ on:
       - feature/acre-era-awin-feed-intake-r0
       - feature/acre-era-awin-real-feed-compat-r1
       - feature/acre-era-awin-feed-discovery-r2
+      - feature/acre-era-awin-draft-staging-r3
     paths:
       - "src/lib/awin/**"
+      - "src/lib/commerce/provider-registry.ts"
+      - "src/app/api/admin/affiliate-feed/import/route.ts"
+      - "tests/authorized-commerce-watchtower-r2.test.ts"
       - "src/components/admin/awin-feed-list-preview.tsx"
       - "src/components/admin/awin-supplier-intake.tsx"
       - "src/lib/watchtower/supplier-access.ts"
@@ -21,8 +25,12 @@ on:
     branches:
       - feature/acre-era-awin-feed-intake-r0
       - feature/acre-era-awin-feed-discovery-r2
+      - feature/acre-era-awin-draft-staging-r3
     paths:
       - "src/lib/awin/**"
+      - "src/lib/commerce/provider-registry.ts"
+      - "src/app/api/admin/affiliate-feed/import/route.ts"
+      - "tests/authorized-commerce-watchtower-r2.test.ts"
       - "src/app/api/admin/awin/**"
       - "src/components/admin/awin-feed-preview.tsx"
       - "src/components/admin/awin-feed-list-preview.tsx"
@@ -45,6 +53,7 @@ jobs:
           cache: "npm"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run test:awin-feed
+      - run: npm run test:authorized-commerce
       - run: npm run typecheck
       - name: Build with isolated loopback database placeholder
         run: npm run build

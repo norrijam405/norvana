@@ -1,8 +1,8 @@
 export type AwinFeedCandidate = {
   productId: string; name: string; merchantId: string; merchantName: string;
   price: number; currency: string; category: string; description: string;
-  productUrl: string; imageUrl: string | null; deliveryCost: string | null;
-  deliveryTime: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
+  productUrl: string; trackingLinkVerified: boolean; imageUrl: string | null; deliveryCost: string | null;
+  deliveryTime: string | null; lastUpdated: string | null; brandName: string | null; commissionGroup: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[];
 };
 export type AwinFeedPreview = { totalRows: number; candidateCount: number; rejectedCount: number; candidates: AwinFeedCandidate[]; disclaimer: string; };
@@ -77,8 +77,14 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const currency = (value(row, "currency") || options.advertiserCurrency || "").toUpperCase();
     const priceRaw = value(row, "price", "search_price");
     const price = /^\d+(?:\.\d{1,2})?$/.test(priceRaw) ? Number(priceRaw) : NaN;
-    const productUrl = httpsUrl(value(row, "deep_link", "aw_deep_link"));
-    const imageUrl = httpsUrl(value(row, "image_url", "aw_image_url", "large_image"));
+    const trackingUrl = httpsUrl(value(row, "aw_deep_link", "awin_deep_link"));
+    const directUrl = httpsUrl(value(row, "deep_link", "merchant_deep_link"));
+    const productUrl = trackingUrl || directUrl;
+    const trackingHostAllowed = Boolean(trackingUrl && ["awin1.com", "tidd.ly"].some((host) => {
+      const hostname = new URL(trackingUrl).hostname.toLowerCase();
+      return hostname === host || hostname.endsWith("." + host);
+    }));
+    const imageUrl = httpsUrl(value(row, "aw_image_url", "image_url", "large_image"));
     const hasStockField = index.has("in_stock") || index.has("instock");
     const stockRaw = value(row, "in_stock", "instock");
     const stockStatus = value(row, "stock_status");
@@ -92,12 +98,17 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
       stockSaysIn || yes(stockStatus) || (quantity !== null && quantity > 0) ? "IN_STOCK" : "UNKNOWN";
     const category = value(row, "merchant_category", "category_name", "product_type");
     const description = value(row, "description", "product_short_description");
+    const brandName = value(row, "brand_name");
+    const commissionGroup = value(row, "commission_group");
+    const lastUpdated = value(row, "last_updated", "lastupdated");
     const reasons: string[] = [];
     if (!productId || productId.length > 75 || /[\u0000-\u001f\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
     if (!Number.isFinite(price) || price <= 0) reasons.push("Missing or invalid product price");
     if (!currency) reasons.push("Feed currency is blank; confirm the advertiser programme currency before review");
     else if (currency !== "USD") reasons.push("Only USD product feeds are eligible for this US-first review");
-    if (!productUrl) reasons.push("Missing or invalid HTTPS Awin tracking link");
+    if (!productUrl) reasons.push("Missing or invalid HTTPS product link");
+    if (!trackingUrl) reasons.push("Missing publisher tracking link; include Awin aw_deep_link so referrals earn tracked commission");
+    else if (!trackingHostAllowed) reasons.push("Publisher tracking link host is not an approved Awin tracking domain");
     if (!imageUrl) reasons.push("Missing valid HTTPS product image; image rights also require review");
     if (availability !== "IN_STOCK") reasons.push(availability === "OUT_OF_STOCK" ? "Advertiser reports out of stock" : "Stock is not explicitly verified");
     if (saleRaw && no(saleRaw)) reasons.push("Advertiser marks product as not for sale");
@@ -109,8 +120,9 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     candidates.push({
       productId, name: name.slice(0, 180), merchantId, merchantName: merchantName.slice(0, 160),
       price, currency, category: category.slice(0, 120), description: description.slice(0, 1200),
-      productUrl, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
-      deliveryTime: value(row, "delivery_time") || null, availability,
+      productUrl, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
+      deliveryTime: value(row, "delivery_time") || null, lastUpdated: lastUpdated || null,
+      brandName: brandName || null, commissionGroup: commissionGroup || null, availability,
       eligibleForReview: reasons.length === 0, reviewReasons: reasons,
     });
   }

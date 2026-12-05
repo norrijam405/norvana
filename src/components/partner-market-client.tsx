@@ -79,6 +79,7 @@ function PartnerCard({ product, index }: { product: PartnerProduct; index: numbe
           <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-leaf">
             See details + buying option →
           </p>
+          <p className="mt-3 text-xs leading-5 text-muted">Acre Era may earn a commission if you purchase through this partner link.</p>
         </div>
       </Link>
     </motion.article>
@@ -165,6 +166,12 @@ export function PartnerMarketClient({
                 No partner products are public yet.
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+          <div className="flex justify-center">
+            <Link href="/partners/archive" className="rounded-xl border border-soil/15 px-5 py-3 text-sm font-semibold text-soil hover:bg-soil/5">Browse past Partner Finds</Link>
           </div>
         </section>
 
