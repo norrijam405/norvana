@@ -30,10 +30,10 @@ test("does not invent advertiser identity when feed and operator context omit it
   assert.equal(result.candidateCount, 0);
   assert.equal(result.rejectedCount, 1);
 });
-test("missing stock evidence remains unknown and held", () => {
+test("blank Awin in_stock means unavailable and remains held", () => {
   const csv = header + '\n123,Oak Basket,29.99,USD,https://awin.example/track,https://cdn.example/item.jpg,,,,,,,';
   const result = previewAwinProductFeed(csv, 100, advertiser);
-  assert.equal(result.candidates[0].availability, "UNKNOWN"); assert.equal(result.candidates[0].eligibleForReview, false);
+  assert.equal(result.candidates[0].availability, "OUT_OF_STOCK"); assert.equal(result.candidates[0].eligibleForReview, false);
 });
 test("non-USD feeds are not eligible for US-first review", () => {
   const csv = header + '\n123,Oak Basket,29.99,GBP,https://awin.example/track,https://cdn.example/item.jpg,1,1,Home,,,,';
