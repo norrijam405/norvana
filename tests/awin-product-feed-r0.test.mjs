@@ -47,7 +47,7 @@ test("restricted categories are held even when stock and links are present", () 
   assert.equal(result.candidates[0].eligibleForReview, false); assert.ok(result.candidates[0].reviewReasons.some((v) => v.includes("restricted")));
 });
 test("unsafe tracking URLs are not eligible", () => {
-  const csv = header + '\n123,Oak Basket,29.99,USD,http://awin.example/track,https://cdn.example/item.jpg,1,1,Home,,,,';
+  const csv = header + '\n123,Oak Basket,29.99,USD,http://awin.example/track,,https://cdn.example/item.jpg,1,1,Home,,,,';
   const result = previewAwinProductFeed(csv, 100, advertiser);
   assert.equal(result.candidateCount, 0); assert.equal(result.rejectedCount, 1);
 });
@@ -111,7 +111,7 @@ test("is_for_sale alone never proves inventory availability", () => {
   assert.equal(result.candidates[0].availability,"UNKNOWN");
 });
 test("accepts missing feed currency only with explicit programme currency override", () => {
-  const csv = "product_id,product_name,price,deep_link,image_url,in_stock\n123,Basket,20,https://awin.example/a,https://cdn.example/a.jpg,1";
+  const csv = "product_id,product_name,price,deep_link,aw_deep_link,image_url,in_stock\n123,Basket,20,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/a.jpg,1";
   assert.equal(previewAwinProductFeed(csv,100,advertiser).candidates[0].eligibleForReview,false);
   assert.equal(previewAwinProductFeed(csv,100,{...advertiser,advertiserCurrency:"USD"}).candidates[0].eligibleForReview,true);
 });
