@@ -37,6 +37,22 @@ export type ProviderRegistryEntry = {
 
 export const AUTHORIZED_COMMERCE_PROVIDERS: ProviderRegistryEntry[] = [
   {
+    slug: "awin-affiliate",
+    name: "Awin Affiliate Network",
+    lane: "affiliate",
+    models: ["AFFILIATE_REFERRAL"],
+    state: "QUALIFICATION_REQUIRED",
+    officialUrl: "https://www.awin.com/us",
+    capabilities: ["publisher product feeds", "publisher-specific tracking links", "affiliate product referrals"],
+    prerequisites: ["active membership in the advertiser programme", "publisher aw_deep_link tracking URL", "programme and image-use rights documented"],
+    notes: [
+      "Use aw_deep_link for tracked referrals; a direct merchant_deep_link/deep_link is not a commission-tracking substitute.",
+      "Checkout, payment, shipping, returns, and warranty remain with the advertiser.",
+    ],
+    checkoutHosts: ["awin1.com", "tidd.ly"],
+  },
+
+  {
     slug: "nike-authorized-retailer",
     name: "Nike — Authorized Retailer",
     lane: "fashion",
