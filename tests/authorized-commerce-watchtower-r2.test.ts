@@ -194,6 +194,8 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
     "utf8"
   );
   assert.match(component, /productId: string; name: string; merchantId: string; merchantName: string/);
+  assert.match(component, /JSON\.stringify\(\[candidate\.merchantId, candidate\.productId\]\)/);
+  assert.match(component, /selectedIds\.includes\(candidateIdentity\(item\)\)/);
   assert.match(source, /PRODUCT_ALREADY_EXISTS/);
   assert.match(source, /No existing catalog record was changed/);
   assert.doesNotMatch(source, /\.update\(products\)/);
