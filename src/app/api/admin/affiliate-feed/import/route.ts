@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Provider is not an approved affiliate definition." }, { status: 400 });
   }
 
-  if (!externalProductId || !name || !externalSellerName || !destinationUrl) {
+  if (!externalProductId || !advertiserId || !name || !externalSellerName || !destinationUrl) {
     return NextResponse.json({ error: "Missing required product/feed identity." }, { status: 400 });
   }
 
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const slug = `affiliate-${slugPart(providerSlug)}-${slugPart(externalProductId)}`;
+  const slug = `affiliate-${slugPart(providerSlug)}-${slugPart(advertiserId)}-${slugPart(externalProductId)}`;
   const evidence = {
     affiliateProgramApproved: true,
     programEvidenceRef,
