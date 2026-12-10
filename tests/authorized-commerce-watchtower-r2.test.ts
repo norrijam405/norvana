@@ -13,6 +13,9 @@ import {
   calculateContributionEconomics,
   intelligenceCompleteness,
 } from "../src/lib/watchtower/intelligence.ts";
+import {
+  AFFILIATE_PROGRAMS,
+} from "../src/lib/watchtower/affiliate-programs.ts";
 
 test("provider registry covers the intended electronics, fashion, luxury and affiliate lanes", () => {
   const slugs = new Set(AUTHORIZED_COMMERCE_PROVIDERS.map((provider) => provider.slug));
@@ -229,4 +232,19 @@ test("Partner Market has its own curation and archive surfaces", async () => {
   assert.match(client, /\/partners\/archive/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS partner_collections/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS partner_collection_products/);
+});
+
+
+test("affiliate company directory includes new outdoor, home and specialist electronics doors without granting feed approval", () => {
+  const bySlug = new Map(AFFILIATE_PROGRAMS.map((program) => [program.slug, program]));
+  for (const slug of ["bass-pro-shops", "tractor-supply", "ace-hardware", "bh-photo-video"]) {
+    const program = bySlug.get(slug);
+    assert.ok(program, slug);
+    assert.equal(program?.priority, "APPLY_FIRST");
+    assert.match(program?.caution || "", /Directory entry only/i);
+    assert.match(program?.caution || "", /feed|tracking-link/i);
+  }
+  assert.ok(bySlug.get("tractor-supply")?.categories.includes("OUTDOORS"));
+  assert.ok(bySlug.get("ace-hardware")?.categories.includes("HOME"));
+  assert.ok(bySlug.get("bh-photo-video")?.categories.includes("ELECTRONICS"));
 });
