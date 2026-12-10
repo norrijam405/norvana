@@ -66,7 +66,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
             programApproved, imageRightsConfirmed, affiliateNetwork: "Awin",
             affiliateProgram: advertiserName, niche: item.category || "affiliate",
             tags: [item.category, item.brandName || "", "Awin"].filter(Boolean),
-            advertiserId, feedId, feedName, region, stockState: item.availability,
+            advertiserId: item.merchantId, feedId, feedName, region, stockState: item.availability,
             deliveryCost: item.deliveryCost || "", deliveryTime: item.deliveryTime || "",
             commissionGroup: item.commissionGroup || "", lastUpdated: item.lastUpdated || "",
             brandName: item.brandName || "",
