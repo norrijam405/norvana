@@ -34,8 +34,43 @@ function Invoke-Check([string]$Label, [string]$Command, [string[]]$Arguments) {
   Write-Host ""
   Write-Host "=== $Label ===" -ForegroundColor Cyan
   "START: $Label" | Out-File -FilePath $receiptPath -Append -Encoding utf8
-  & $Command @Arguments 2>&1 | Tee-Object -FilePath $receiptPath -Append
-  $code = $LASTEXITCODE
+
+  # Capture native stdout/stderr to files. PowerShell 5.1 can turn native stderr
+  # records into terminating NativeCommandError exceptions when ErrorActionPreference=Stop.
+  $runId = [guid]::NewGuid().ToString("N")
+  $stdoutPath = Join-Path $env:TEMP "acre-era-$runId.stdout"
+  $stderrPath = Join-Path $env:TEMP "acre-era-$runId.stderr"
+  $code = 1
+
+  try {
+    $commandLine = (@($Command) + $Arguments) -join " "
+    $cmdArguments = "/d /s /c `"$commandLine`""
+    $process = Start-Process -FilePath $env:ComSpec -ArgumentList $cmdArguments -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $code = $process.ExitCode
+
+    if (Test-Path $stdoutPath) {
+      $stdout = [System.IO.File]::ReadAllText($stdoutPath)
+      if ($stdout.Length -gt 0) {
+        Write-Host $stdout -NoNewline
+        Add-Content -LiteralPath $receiptPath -Value $stdout -Encoding utf8
+      }
+    }
+    if (Test-Path $stderrPath) {
+      $stderr = [System.IO.File]::ReadAllText($stderrPath)
+      if ($stderr.Length -gt 0) {
+        Write-Host $stderr -NoNewline -ForegroundColor DarkYellow
+        Add-Content -LiteralPath $receiptPath -Value $stderr -Encoding utf8
+      }
+    }
+  } catch {
+    $code = 1
+    $failure = "Runner error: $($_.Exception.Message)"
+    Write-Host $failure -ForegroundColor Red
+    $failure | Out-File -FilePath $receiptPath -Append -Encoding utf8
+  } finally {
+    Remove-Item -LiteralPath $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
+  }
+
   if ($code -eq 0) {
     Write-Host "PASS: $Label" -ForegroundColor Green
     $script:results.Add("PASS: $Label")
