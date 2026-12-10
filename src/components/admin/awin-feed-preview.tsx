@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 type Candidate = {
-  productId: string; name: string; merchantName: string; price: number; currency: string;
+  productId: string; name: string; merchantId: string; merchantName: string; price: number; currency: string;
   category: string; productUrl: string; previewUrl: string | null; trackingLinkVerified: boolean;
   imageUrl: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[]; deliveryCost: string | null;
