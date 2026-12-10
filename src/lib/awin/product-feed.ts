@@ -1,7 +1,7 @@
 export type AwinFeedCandidate = {
   productId: string; name: string; merchantId: string; merchantName: string;
   price: number; currency: string; category: string; description: string;
-  productUrl: string; trackingLinkVerified: boolean; imageUrl: string | null; deliveryCost: string | null;
+  productUrl: string; previewUrl: string | null; trackingLinkVerified: boolean; imageUrl: string | null; deliveryCost: string | null;
   deliveryTime: string | null; lastUpdated: string | null; brandName: string | null; commissionGroup: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[];
 };
@@ -102,6 +102,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const commissionGroup = value(row, "commission_group");
     const lastUpdated = value(row, "last_updated", "lastupdated");
     const reasons: string[] = [];
+    if (options.advertiserId?.trim() && merchantId !== options.advertiserId.trim()) reasons.push("Advertiser identity does not match the selected advertiser");
     if (!productId || productId.length > 75 || /[\u0000-\u001f\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
     if (!Number.isFinite(price) || price <= 0) reasons.push("Missing or invalid product price");
     if (!currency) reasons.push("Feed currency is blank; confirm the advertiser programme currency before review");
@@ -120,7 +121,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     candidates.push({
       productId, name: name.slice(0, 180), merchantId, merchantName: merchantName.slice(0, 160),
       price, currency, category: category.slice(0, 120), description: description.slice(0, 1200),
-      productUrl, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
+      productUrl, previewUrl: directUrl || null, trackingLinkVerified: trackingHostAllowed, imageUrl, deliveryCost: value(row, "delivery_cost") || null,
       deliveryTime: value(row, "delivery_time") || null, lastUpdated: lastUpdated || null,
       brandName: brandName || null, commissionGroup: commissionGroup || null, availability,
       eligibleForReview: reasons.length === 0, reviewReasons: reasons,

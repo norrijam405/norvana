@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Provider is not an approved affiliate definition." }, { status: 400 });
   }
 
-  if (!externalProductId || !name || !externalSellerName || !destinationUrl) {
+  if (!externalProductId || !advertiserId || !name || !externalSellerName || !destinationUrl) {
     return NextResponse.json({ error: "Missing required product/feed identity." }, { status: 400 });
   }
 
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const slug = `affiliate-${slugPart(providerSlug)}-${slugPart(externalProductId)}`;
+  const slug = `affiliate-${slugPart(providerSlug)}-${slugPart(advertiserId)}-${slugPart(externalProductId)}`;
   const evidence = {
     affiliateProgramApproved: true,
     programEvidenceRef,
@@ -123,6 +123,16 @@ export async function POST(req: NextRequest) {
   };
 
   const [existing] = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
+  if (existing) {
+    return NextResponse.json(
+      {
+        error: "A product with this affiliate identity already exists. No existing catalog record was changed; review it separately before any update.",
+        code: "PRODUCT_ALREADY_EXISTS",
+        productId: existing.id,
+      },
+      { status: 409 }
+    );
+  }
 
   const values = {
     name,
@@ -154,28 +164,11 @@ export async function POST(req: NextRequest) {
       : [],
   };
 
-  if (existing) {
-    const [updated] = await db
-      .update(products)
-      .set(values)
-      .where(eq(products.id, existing.id))
-      .returning();
-
-    return NextResponse.json({
-      imported: true,
-      mode: "AFFILIATE_FEED_DRAFT_UPSERT",
-      productId: updated.id,
-      slug: updated.slug,
-      status: updated.status,
-      authority: "DRAFT_ONLY_NO_AUTO_PUBLISH",
-    });
-  }
-
   const [created] = await db.insert(products).values(values).returning();
   return NextResponse.json(
     {
       imported: true,
-      mode: "AFFILIATE_FEED_DRAFT_UPSERT",
+      mode: "AFFILIATE_FEED_DRAFT_CREATE",
       productId: created.id,
       slug: created.slug,
       status: created.status,

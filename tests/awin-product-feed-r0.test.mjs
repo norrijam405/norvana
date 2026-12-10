@@ -14,6 +14,13 @@ test("accepts documented Awin publisher columns with advertiser context", () => 
   assert.equal(result.candidates[0].description, "Handwoven, natural finish");
   assert.equal(result.candidates[0].availability, "IN_STOCK");
 });
+test("holds feed rows whose advertiser identity differs from the selected advertiser", () => {
+  const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock,merchant_id\n123,Oak Basket,29.99,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=88,https://cdn.example/item.jpg,1,88";
+  const result = previewAwinProductFeed(csv, 100, advertiser);
+  assert.equal(result.candidates[0].merchantId, "88");
+  assert.equal(result.candidates[0].eligibleForReview, false);
+  assert.ok(result.candidates[0].reviewReasons.includes("Advertiser identity does not match the selected advertiser"));
+});
 test("accepts publisher stock_status and stock_quantity aliases", () => {
   const csv = header.replace("in_stock", "stock_status").replace("is_for_sale", "stock_quantity") + '\n123,Oak Basket,29.99,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/basket.jpg,available,14,Home Decor,,,';
   const result = previewAwinProductFeed(csv, 100, advertiser);
@@ -153,6 +160,7 @@ test("prefers Awin aw_deep_link over untracked direct product link", () => {
   const csv = "product_id,product_name,price,currency,deep_link,aw_deep_link,image_url,in_stock\n123,Basket,20,USD,https://merchant.example/item,https://www.awin1.com/cread.php?awinmid=77,https://cdn.example/item.jpg,1";
   const result = previewAwinProductFeed(csv,100,advertiser);
   assert.equal(result.candidates[0].productUrl,"https://www.awin1.com/cread.php?awinmid=77");
+  assert.equal(result.candidates[0].previewUrl,"https://merchant.example/item");
   assert.equal(result.candidates[0].trackingLinkVerified,true);
   assert.equal(result.candidates[0].eligibleForReview,true);
 });

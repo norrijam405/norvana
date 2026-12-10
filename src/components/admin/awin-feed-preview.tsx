@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
 type Candidate = {
-  productId: string; name: string; merchantName: string; price: number; currency: string;
-  category: string; productUrl: string; trackingLinkVerified: boolean;
+  productId: string; name: string; merchantId: string; merchantName: string; price: number; currency: string;
+  category: string; productUrl: string; previewUrl: string | null; trackingLinkVerified: boolean;
   imageUrl: string | null; availability: "IN_STOCK" | "OUT_OF_STOCK" | "UNKNOWN";
   eligibleForReview: boolean; reviewReasons: string[]; deliveryCost: string | null;
   deliveryTime: string | null; lastUpdated: string | null; brandName: string | null;
   commissionGroup: string | null; description: string;
 };
+function candidateIdentity(candidate: Candidate) {
+  return JSON.stringify([candidate.merchantId, candidate.productId]);
+}
 type Preview = { totalRows: number; candidateCount: number; rejectedCount: number; candidates: Candidate[]; disclaimer: string; imported: false; staged: false; published: false; };
 type FeedContext = { advertiserId: string; advertiserName: string; feedId: string; feedName: string; region: string; };
 type StageResult = { name: string; ok: boolean; detail: string; };
@@ -35,8 +38,13 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
     } catch (error) { setMessage(error instanceof Error ? error.message : "Awin feed preview failed."); }
     finally { setBusy(false); }
   }
+  const MAX_DRAFT_BATCH = 20;
   function toggleSelected(productId: string, checked: boolean) {
-    setSelectedIds((current) => checked ? [...new Set([...current, productId])] : current.filter((id) => id !== productId));
+    setSelectedIds((current) => {
+      if (!checked) return current.filter((id) => id !== productId);
+      if (current.includes(productId) || current.length >= MAX_DRAFT_BATCH) return current;
+      return [...current, productId];
+    });
   }
   async function stageSelected() {
     if (!preview || !selectedIds.length) { setMessage("Select at least one qualified product first."); return; }
@@ -44,7 +52,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
       setMessage("Confirm advertiser-program approval and image rights, then provide both evidence references before staging.");
       return;
     }
-    const chosen = preview.candidates.filter((item) => selectedIds.includes(item.productId) && item.eligibleForReview && item.trackingLinkVerified);
+    const chosen = preview.candidates.filter((item) => selectedIds.includes(candidateIdentity(item)) && item.eligibleForReview && item.trackingLinkVerified).slice(0, MAX_DRAFT_BATCH);
     if (!chosen.length) { setMessage("No selected products have verified stock, a publisher tracking link, and complete feed data."); return; }
     setStaging(true); setMessage(""); setStageResults([]);
     const results: StageResult[] = [];
@@ -61,7 +69,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
             programApproved, imageRightsConfirmed, affiliateNetwork: "Awin",
             affiliateProgram: advertiserName, niche: item.category || "affiliate",
             tags: [item.category, item.brandName || "", "Awin"].filter(Boolean),
-            advertiserId, feedId, feedName, region, stockState: item.availability,
+            advertiserId: item.merchantId, feedId, feedName, region, stockState: item.availability,
             deliveryCost: item.deliveryCost || "", deliveryTime: item.deliveryTime || "",
             commissionGroup: item.commissionGroup || "", lastUpdated: item.lastUpdated || "",
             brandName: item.brandName || "",
@@ -95,20 +103,21 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
         <div className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Candidates parsed</p><p className="mt-1 text-2xl font-bold">{preview.candidateCount}</p></div>
         <div className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Qualified for draft selection</p><p className="mt-1 text-2xl font-bold">{eligibleCount}</p></div>
       </div>
-      {preview.candidates.slice(0, 100).map((candidate) => <article key={candidate.merchantName + ":" + candidate.productId} className="rounded-xl border border-white/10 bg-black/20 p-4">
+      {preview.candidates.slice(0, 100).map((candidate) => <article key={candidateIdentity(candidate)} className="rounded-xl border border-white/10 bg-black/20 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidate.productId)} onChange={(event) => toggleSelected(candidate.productId,event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500"/> : <span className="mt-1 h-4 w-4"/>}
+          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidateIdentity(candidate))} disabled={!selectedIds.includes(candidateIdentity(candidate)) && selectedIds.length >= MAX_DRAFT_BATCH} onChange={(event) => toggleSelected(candidateIdentity(candidate),event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500 disabled:opacity-30"/> : <span className="mt-1 h-4 w-4"/>}
             <div><p className="font-semibold">{candidate.name}</p><p className="mt-1 text-xs text-white/45">{candidate.merchantName} · {candidate.brandName || candidate.category || "Uncategorized"} · {candidate.productId}</p><p className="mt-1 text-xs text-white/35">{candidate.commissionGroup ? "Commission group: " + candidate.commissionGroup + " · " : ""}{candidate.deliveryTime ? "Delivery: " + candidate.deliveryTime : "Delivery time not supplied"}</p></div>
           </div>
           <span className={candidate.eligibleForReview && candidate.trackingLinkVerified ? "rounded-full border border-emerald-300/30 px-3 py-1 text-xs text-emerald-200" : "rounded-full border border-amber-300/30 px-3 py-1 text-xs text-amber-200"}>{candidate.eligibleForReview && candidate.trackingLinkVerified ? "READY FOR DRAFT REVIEW" : candidate.trackingLinkVerified ? candidate.availability : "TRACKING LINK / DATA HOLD"}</span>
         </div>
         <p className="mt-2 text-sm">${candidate.price.toFixed(2)} {candidate.currency}{candidate.deliveryCost ? " · Delivery " + candidate.deliveryCost : ""}</p>
         {!candidate.eligibleForReview || !candidate.trackingLinkVerified ? <p className="mt-1 text-xs text-amber-100/70">{candidate.reviewReasons.join(" · ")}</p> : null}
-        <a className="mt-2 inline-block text-xs text-indigo-200 underline" href={candidate.productUrl} target="_blank" rel="noreferrer">{candidate.trackingLinkVerified ? "Open Awin tracking link" : "Open untracked product page (not stageable)"}</a>
+        {candidate.previewUrl ? <a className="mt-2 inline-block text-xs text-indigo-200 underline" href={candidate.previewUrl} target="_blank" rel="noreferrer">Open merchant product page (no affiliate tracking click)</a> : <p className="mt-2 text-xs text-white/35">No separate merchant preview URL supplied.</p>}
       </article>)}
       {eligibleCount ? <section className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-300/[0.04] p-4">
         <p className="font-semibold text-amber-100">Required before draft staging</p>
         <p className="mt-1 text-xs leading-5 text-white/55">These confirmations are required by the existing affiliate importer. Staging creates private draft products only; it does not publish them or create orders.</p>
+        <p className="mt-2 text-xs text-amber-100/80">Safety cap: no more than {MAX_DRAFT_BATCH} products can be staged in one batch. Review a small batch before starting another.</p>
         <label className="mt-3 flex items-start gap-2 text-sm text-white/75"><input type="checkbox" checked={programApproved} onChange={(event) => setProgramApproved(event.target.checked)} className="mt-1 accent-emerald-500"/>I confirm Acre Era is approved for this advertiser programme and its terms permit this referral.</label>
         <label className="mt-3 flex items-start gap-2 text-sm text-white/75"><input type="checkbox" checked={imageRightsConfirmed} onChange={(event) => setImageRightsConfirmed(event.target.checked)} className="mt-1 accent-emerald-500"/>I confirm the programme permits use of the selected product image on Acre Era.</label>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
