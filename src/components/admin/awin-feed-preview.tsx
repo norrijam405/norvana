@@ -8,6 +8,9 @@ type Candidate = {
   deliveryTime: string | null; lastUpdated: string | null; brandName: string | null;
   commissionGroup: string | null; description: string;
 };
+function candidateIdentity(candidate: Candidate) {
+  return JSON.stringify([candidate.merchantId, candidate.productId]);
+}
 type Preview = { totalRows: number; candidateCount: number; rejectedCount: number; candidates: Candidate[]; disclaimer: string; imported: false; staged: false; published: false; };
 type FeedContext = { advertiserId: string; advertiserName: string; feedId: string; feedName: string; region: string; };
 type StageResult = { name: string; ok: boolean; detail: string; };
@@ -49,7 +52,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
       setMessage("Confirm advertiser-program approval and image rights, then provide both evidence references before staging.");
       return;
     }
-    const chosen = preview.candidates.filter((item) => selectedIds.includes(item.productId) && item.eligibleForReview && item.trackingLinkVerified).slice(0, MAX_DRAFT_BATCH);
+    const chosen = preview.candidates.filter((item) => selectedIds.includes(candidateIdentity(item)) && item.eligibleForReview && item.trackingLinkVerified).slice(0, MAX_DRAFT_BATCH);
     if (!chosen.length) { setMessage("No selected products have verified stock, a publisher tracking link, and complete feed data."); return; }
     setStaging(true); setMessage(""); setStageResults([]);
     const results: StageResult[] = [];
@@ -100,9 +103,9 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
         <div className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Candidates parsed</p><p className="mt-1 text-2xl font-bold">{preview.candidateCount}</p></div>
         <div className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Qualified for draft selection</p><p className="mt-1 text-2xl font-bold">{eligibleCount}</p></div>
       </div>
-      {preview.candidates.slice(0, 100).map((candidate) => <article key={candidate.merchantName + ":" + candidate.productId} className="rounded-xl border border-white/10 bg-black/20 p-4">
+      {preview.candidates.slice(0, 100).map((candidate) => <article key={candidateIdentity(candidate)} className="rounded-xl border border-white/10 bg-black/20 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidate.productId)} disabled={!selectedIds.includes(candidate.productId) && selectedIds.length >= MAX_DRAFT_BATCH} onChange={(event) => toggleSelected(candidate.productId,event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500 disabled:opacity-30"/> : <span className="mt-1 h-4 w-4"/>}
+          <div className="flex items-start gap-3">{candidate.eligibleForReview && candidate.trackingLinkVerified ? <input aria-label={"Select " + candidate.name} type="checkbox" checked={selectedIds.includes(candidateIdentity(candidate))} disabled={!selectedIds.includes(candidateIdentity(candidate)) && selectedIds.length >= MAX_DRAFT_BATCH} onChange={(event) => toggleSelected(candidateIdentity(candidate),event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500 disabled:opacity-30"/> : <span className="mt-1 h-4 w-4"/>}
             <div><p className="font-semibold">{candidate.name}</p><p className="mt-1 text-xs text-white/45">{candidate.merchantName} · {candidate.brandName || candidate.category || "Uncategorized"} · {candidate.productId}</p><p className="mt-1 text-xs text-white/35">{candidate.commissionGroup ? "Commission group: " + candidate.commissionGroup + " · " : ""}{candidate.deliveryTime ? "Delivery: " + candidate.deliveryTime : "Delivery time not supplied"}</p></div>
           </div>
           <span className={candidate.eligibleForReview && candidate.trackingLinkVerified ? "rounded-full border border-emerald-300/30 px-3 py-1 text-xs text-emerald-200" : "rounded-full border border-amber-300/30 px-3 py-1 text-xs text-amber-200"}>{candidate.eligibleForReview && candidate.trackingLinkVerified ? "READY FOR DRAFT REVIEW" : candidate.trackingLinkVerified ? candidate.availability : "TRACKING LINK / DATA HOLD"}</span>
