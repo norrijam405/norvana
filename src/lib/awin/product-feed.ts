@@ -102,6 +102,7 @@ export function previewAwinProductFeed(input: string, limit = 100, options: Awin
     const commissionGroup = value(row, "commission_group");
     const lastUpdated = value(row, "last_updated", "lastupdated");
     const reasons: string[] = [];
+    if (options.advertiserId?.trim() && merchantId !== options.advertiserId.trim()) reasons.push("Advertiser identity does not match the selected advertiser");
     if (!productId || productId.length > 75 || /[\u0000-\u001f\u007f]/.test(productId) || !name || !merchantName || !merchantId) reasons.push("Missing or invalid product/advertiser identity; product IDs must be 75 characters or fewer");
     if (!Number.isFinite(price) || price <= 0) reasons.push("Missing or invalid product price");
     if (!currency) reasons.push("Feed currency is blank; confirm the advertiser programme currency before review");
