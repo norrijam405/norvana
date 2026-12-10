@@ -188,6 +188,11 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
   assert.match(source, /commissionGroup/);
   assert.match(source, /if \(!externalProductId \|\| !advertiserId/);
   assert.match(source, /slugPart\(advertiserId\)/);
+
+  const component = await readFile(
+    new URL("../src/components/admin/awin-feed-preview.tsx", import.meta.url),
+    "utf8"
+  );
   assert.match(component, /productId: string; name: string; merchantId: string; merchantName: string/);
   assert.match(source, /PRODUCT_ALREADY_EXISTS/);
   assert.match(source, /No existing catalog record was changed/);
