@@ -187,7 +187,9 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
   assert.match(source, /status: "draft"/);
   assert.match(source, /DRAFT_ONLY_NO_AUTO_PUBLISH/);
   assert.match(source, /authorizationState: "AFFILIATE_APPROVED"/);
-  assert.match(source, /source: "AWIN_PRODUCT_FEED"/);
+  assert.match(source, /source: feedSource/);
+  assert.match(source, /feedContractVersion: "AFFILIATE_FEED_CANDIDATE_R0"/);
+  assert.doesNotMatch(source, /source: "AWIN_PRODUCT_FEED"/);
   assert.match(source, /commissionGroup/);
   assert.match(source, /if \(!externalProductId \|\| !advertiserId/);
   assert.match(source, /slugPart\(advertiserId\)/);
@@ -197,6 +199,7 @@ test("affiliate feed importer is rights-gated and draft-only", async () => {
     "utf8"
   );
   assert.match(component, /productId: string; name: string; merchantId: string; merchantName: string/);
+  assert.match(component, /feedSource: "AWIN_PRODUCT_FEED"/);
   assert.match(component, /JSON\.stringify\(\[candidate\.merchantId, candidate\.productId\]\)/);
   assert.match(component, /selectedIds\.includes\(candidateIdentity\(item\)\)/);
   assert.match(source, /PRODUCT_ALREADY_EXISTS/);
@@ -247,4 +250,14 @@ test("affiliate company directory includes new outdoor, home and specialist elec
   assert.ok(bySlug.get("tractor-supply")?.categories.includes("OUTDOORS"));
   assert.ok(bySlug.get("ace-hardware")?.categories.includes("HOME"));
   assert.ok(bySlug.get("bh-photo-video")?.categories.includes("ELECTRONICS"));
+});
+
+
+test("affiliate feed contract keeps source provenance provider-bound and fails closed for unadapted networks", () => {
+  assert.equal(affiliateFeedSourceForProvider("awin-affiliate"), "AWIN_PRODUCT_FEED");
+  assert.equal(isDeclaredAffiliateFeedSource("awin-affiliate", "AWIN_PRODUCT_FEED"), true);
+  assert.equal(isDeclaredAffiliateFeedSource("awin-affiliate", "IMPACT_PRODUCT_FEED"), false);
+  assert.equal(affiliateFeedSourceForProvider("impact-affiliate"), null);
+  assert.equal(isDeclaredAffiliateFeedSource("impact-affiliate", "IMPACT_PRODUCT_FEED"), false);
+  assert.equal(affiliateFeedSourceForProvider("partnerize-affiliate"), null);
 });
