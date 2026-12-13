@@ -16,6 +16,7 @@ import {
 import {
   AFFILIATE_PROGRAMS,
 } from "../src/lib/watchtower/affiliate-programs.ts";
+import { affiliateFeedSourceForProvider, isDeclaredAffiliateFeedSource } from "../src/lib/commerce/affiliate-feed-contract.ts";
 
 test("provider registry covers the intended electronics, fashion, luxury and affiliate lanes", () => {
   const slugs = new Set(AUTHORIZED_COMMERCE_PROVIDERS.map((provider) => provider.slug));
