@@ -5,6 +5,7 @@ import { products } from "@/db/schema";
 import { requireCurrentRecoveryAdmin } from "@/lib/admin-guard";
 import { evaluateAffiliateDestination } from "@/lib/commerce/affiliate-policy";
 import { providerBySlug } from "@/lib/commerce/provider-registry";
+import { affiliateFeedSourceForProvider, isDeclaredAffiliateFeedSource } from "@/lib/commerce/affiliate-feed-contract";
 
 function clean(value: unknown, max: number) {
   return String(value || "").trim().slice(0, max);
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
   }
 
   const providerSlug = clean(body.providerSlug, 120);
+  const feedSource = clean(body.feedSource, 80);
   const externalProductId = clean(body.externalProductId, 255);
   const name = clean(body.name, 255);
   const description = clean(body.description, 5000);
@@ -57,8 +59,16 @@ export async function POST(req: NextRequest) {
   const price = Number(body.price);
 
   const provider = providerBySlug(providerSlug);
+  const expectedFeedSource = affiliateFeedSourceForProvider(providerSlug);
   if (!provider || !provider.models.includes("AFFILIATE_REFERRAL")) {
     return NextResponse.json({ error: "Provider is not an approved affiliate definition." }, { status: 400 });
+  }
+
+  if (!expectedFeedSource || !isDeclaredAffiliateFeedSource(providerSlug, feedSource)) {
+    return NextResponse.json(
+      { error: "No verified feed adapter is registered for this provider/source pair.", code: "AFFILIATE_FEED_SOURCE_NOT_REGISTERED" },
+      { status: 409 }
+    );
   }
 
   if (!externalProductId || !advertiserId || !name || !externalSellerName || !destinationUrl) {
@@ -109,7 +119,9 @@ export async function POST(req: NextRequest) {
     priceObservedAt: priceObservedAt || null,
     destinationHost: destination.url.hostname.toLowerCase(),
     importedAt: new Date().toISOString(),
-    source: "AWIN_PRODUCT_FEED",
+    source: feedSource,
+    providerSlug,
+    feedContractVersion: "AFFILIATE_FEED_CANDIDATE_R0",
     advertiserId: advertiserId || null,
     advertiserName: externalSellerName,
     feedId: feedId || null,
