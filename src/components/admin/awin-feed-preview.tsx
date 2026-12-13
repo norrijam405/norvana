@@ -61,7 +61,7 @@ export function AwinFeedPreview({ advertiserId, advertiserName, feedId, feedName
         const response = await fetch("/api/admin/affiliate-feed/import", {
           method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            providerSlug: "awin-affiliate", externalProductId: item.productId, name: item.name,
+            providerSlug: "awin-affiliate", feedSource: "AWIN_PRODUCT_FEED", externalProductId: item.productId, name: item.name,
             description: item.description, externalSellerName: item.merchantName,
             destinationUrl: item.productUrl, imageUrl: item.imageUrl || "",
             rightsEvidenceRef: rightsEvidenceRef.trim(), programEvidenceRef: programEvidenceRef.trim(),
