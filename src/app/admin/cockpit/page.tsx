@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { asc, desc } from "drizzle-orm";
+import { and, asc, desc, eq, like } from "drizzle-orm";
 import { db } from "@/db";
-import { watchCandidateSnapshots, watchCandidates, watchJobs } from "@/db/schema";
+import {
+  watchCandidateSnapshots,
+  watchCandidates,
+  watchJobs,
+  watchtowerSignals,
+} from "@/db/schema";
 import {
   ADMIN_SESSION_COOKIE,
   adminSessionConfigured,
@@ -13,10 +18,14 @@ import { ownerCredentialState } from "@/lib/admin-identity";
 import { WatchtowerHero } from "@/components/admin/watchtower-hero";
 import { ScoutCandidateActions } from "@/components/admin/scout-candidate-actions";
 import { ScoutCompareBoard } from "@/components/admin/scout-compare-board";
+import { TikTokObservationScout } from "@/components/admin/tiktok-observation-scout";
 import { WatchtowerNav } from "@/components/admin/watchtower-nav";
+import type { PublicTikTokWatchtowerSignalSummary } from "@/lib/watchtower/tiktok-scout-service";
+import { inspectTikTokDataAccess } from "@/lib/commerce/tiktok-observation-adapter";
 import { WATCHTOWER_CONNECTIONS, connectionStatus } from "@/lib/watchtower/connections";
 import { buildOwnerActions } from "@/lib/watchtower/owner-actions";
 import { SEEDED_SCOUT_PICKS } from "@/lib/watchtower/seeded-scout-picks";
+import { signalIsFresh } from "@/lib/watchtower/signal-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -213,9 +222,11 @@ export default async function WatchtowerCockpitPage() {
   if (!session) redirect("/admin/login");
 
   let initialized = false;
+  let tiktokPersistenceInitialized = false;
   let jobs: (typeof watchJobs.$inferSelect)[] = [];
   let candidates: (typeof watchCandidates.$inferSelect)[] = [];
   let candidateSnapshots: (typeof watchCandidateSnapshots.$inferSelect)[] = [];
+  let tiktokSignals: PublicTikTokWatchtowerSignalSummary[] = [];
 
   try {
     [jobs, candidates, candidateSnapshots] = await Promise.all([
@@ -225,6 +236,55 @@ export default async function WatchtowerCockpitPage() {
     ]);
     initialized = true;
   } catch {}
+
+  try {
+    const rawTikTokSignals = await db
+      .select({
+        id: watchtowerSignals.id,
+        signalKey: watchtowerSignals.signalKey,
+        signalType: watchtowerSignals.signalType,
+        subjectType: watchtowerSignals.subjectType,
+        subjectKey: watchtowerSignals.subjectKey,
+        truthState: watchtowerSignals.truthState,
+        sourceKind: watchtowerSignals.sourceKind,
+        evidenceRef: watchtowerSignals.evidenceRef,
+        observedAt: watchtowerSignals.observedAt,
+        expiresAt: watchtowerSignals.expiresAt,
+        publicPayload: watchtowerSignals.publicPayload,
+        payloadDigest: watchtowerSignals.payloadDigest,
+        createdAt: watchtowerSignals.createdAt,
+      })
+      .from(watchtowerSignals)
+      .where(
+        and(
+          eq(watchtowerSignals.signalType, "DEMAND_OBSERVATION"),
+          eq(watchtowerSignals.subjectType, "PRODUCT"),
+          like(watchtowerSignals.subjectKey, "tiktok:product:%")
+        )
+      )
+      .orderBy(desc(watchtowerSignals.observedAt), desc(watchtowerSignals.id))
+      .limit(15);
+
+    tiktokSignals = rawTikTokSignals.map((row) => ({
+      id: row.id,
+      signalKey: row.signalKey,
+      signalType: row.signalType,
+      subjectType: row.subjectType,
+      subjectKey: row.subjectKey,
+      truthState: row.truthState,
+      sourceKind: row.sourceKind,
+      evidenceRef: row.evidenceRef,
+      observedAt: row.observedAt.toISOString(),
+      expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+      publicPayload: row.publicPayload,
+      payloadDigest: row.payloadDigest,
+      createdAt: row.createdAt.toISOString(),
+      fresh: signalIsFresh(row),
+    }));
+    tiktokPersistenceInitialized = true;
+  } catch {}
+
+  const tiktokDataAccess = inspectTikTokDataAccess();
 
   const latestSnapshotByCandidate = new Map<number, typeof watchCandidateSnapshots.$inferSelect>();
   for (const snapshot of candidateSnapshots) {
@@ -575,6 +635,12 @@ export default async function WatchtowerCockpitPage() {
           ) : null}
         </section>
 
+        <TikTokObservationScout
+          initialDataAccess={tiktokDataAccess}
+          initialSignals={tiktokSignals}
+          persistenceInitialized={tiktokPersistenceInitialized}
+        />
+
         <section className="mt-6 rounded-[1.6rem] border border-white/10 bg-black/20 p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -672,6 +738,7 @@ export default async function WatchtowerCockpitPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200">Quick actions</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {[
+              ["#tiktok-observation-scout", "TikTok Scout desk"],
               ["/admin/armed-mode", "Open Armed Mode"],
               ["/admin/producers", "Start a farm call"],
               ["/admin/orders", "Review orders"],

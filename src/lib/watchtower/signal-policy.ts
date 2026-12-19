@@ -51,6 +51,11 @@ export const WATCHTOWER_SIGNAL_SOURCE_KINDS = [
 
 const PUBLIC_KEYS = new Set([
   "productSlug",
+  "providerSlug",
+  "externalProductId",
+  "productName",
+  "productUrl",
+  "productCategory",
   "brand",
   "routeId",
   "sellerName",
@@ -70,9 +75,17 @@ const PUBLIC_KEYS = new Set([
   "warrantySummary",
   "returnSummary",
   "authorizationState",
+  "sourceStatus",
+  "economicsState",
   "provenanceState",
   "recallStatus",
   "demandCount",
+  "observationScore",
+  "confidenceScore",
+  "completenessPct",
+  "availableMetricsSummary",
+  "missingMetricsSummary",
+  "holdReasonsSummary",
   "rating",
   "reviewCount",
   "season",
@@ -87,8 +100,17 @@ const NUMERIC_PUBLIC_KEYS = new Set([
   "deliveryMinDays",
   "deliveryMaxDays",
   "demandCount",
+  "observationScore",
+  "confidenceScore",
+  "completenessPct",
   "rating",
   "reviewCount",
+]);
+
+const PERCENT_PUBLIC_KEYS = new Set([
+  "observationScore",
+  "confidenceScore",
+  "completenessPct",
 ]);
 
 const LONG_STRING_PUBLIC_KEYS = new Set([
@@ -136,6 +158,53 @@ const PRIVATE_DENY_FRAGMENTS = [
   "date_of_birth",
 ];
 
+const UNSAFE_PUBLIC_URL_PARAM_FRAGMENTS = [
+  ...PRIVATE_DENY_FRAGMENTS,
+  "passwd",
+  "private",
+  "auth",
+  "sig",
+  "signature",
+  "mstoken",
+  "ttwid",
+  "xbogus",
+  "verifyfp",
+  "webid",
+  "deviceid",
+  "device_id",
+  "jwt",
+  "oauth",
+];
+
+const TIKTOK_ALLOWED_PUBLIC_HOSTS = new Set([
+  "tiktok.com",
+  "www.tiktok.com",
+  "shop.tiktok.com",
+  "m.tiktok.com",
+  "seller-us.tiktok.com",
+  "affiliate.tiktok.com",
+]);
+
+function hasUnsafeUrlQueryParam(parsedUrl: URL): boolean {
+  for (const [key, val] of parsedUrl.searchParams.entries()) {
+    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9_]/g, "");
+    if (
+      UNSAFE_PUBLIC_URL_PARAM_FRAGMENTS.some((fragment) =>
+        normalizedKey.includes(fragment)
+      )
+    ) {
+      return true;
+    }
+    const trimmedVal = val.trim();
+    if (
+      /^Bearer\s+/i.test(trimmedVal) ||
+      /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(trimmedVal)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 function clean(value: unknown, max: number) {
   return String(value || "").trim().slice(0, max);
 }
@@ -181,11 +250,95 @@ function normalizePublicValue(key: string, value: unknown) {
     if (key === "rating" && value > 5) {
       throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
     }
+    if (PERCENT_PUBLIC_KEYS.has(key) && value > 100) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
     return value;
   }
 
   if (typeof value !== "string") {
     throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+  }
+
+  if (key === "productUrl") {
+    if (!value || value.length > 1500 || /[\u0000-\u001F\u007F]/.test(value)) {
+      throw new Error(
+        value.length > 1500
+          ? "WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_TOO_LARGE"
+          : "WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID"
+      );
+    }
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(value);
+    } catch {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    if (
+      parsedUrl.protocol !== "https:" ||
+      parsedUrl.username ||
+      parsedUrl.password ||
+      parsedUrl.port ||
+      parsedUrl.hash ||
+      hasUnsafeUrlQueryParam(parsedUrl)
+    ) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    return value;
+  }
+
+  if (key === "providerSlug") {
+    if (value.length > 120) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_TOO_LARGE");
+    }
+    if (!/^[a-z0-9][a-z0-9._-]{0,119}$/.test(value)) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    return value;
+  }
+
+  if (key === "externalProductId") {
+    if (value.length > 120) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_TOO_LARGE");
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(value)) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    return value;
+  }
+
+  if (key === "sourceStatus" || key === "economicsState") {
+    if (value.length > 60) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_TOO_LARGE");
+    }
+    if (!/^[A-Z][A-Z0-9_]{1,59}$/.test(value)) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    return value;
+  }
+
+  if (
+    key === "productName" ||
+    key === "productCategory" ||
+    key === "availableMetricsSummary" ||
+    key === "missingMetricsSummary" ||
+    key === "holdReasonsSummary"
+  ) {
+    const fieldMax =
+      key === "productName"
+        ? 255
+        : key === "productCategory"
+          ? 120
+          : key === "holdReasonsSummary"
+            ? 1000
+            : 500;
+    if (value.length > fieldMax) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_TOO_LARGE");
+    }
+    if (!value.trim() || /[\u0000-\u001F\u007F]/.test(value)) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+    return value;
   }
 
   const max = LONG_STRING_PUBLIC_KEYS.has(key) ? 3000 : 500;
@@ -286,6 +439,17 @@ export function parseWatchtowerSignal(
       normalizePublicValue(key, value),
     ])
   );
+
+  if (
+    typeof publicPayload.productUrl === "string" &&
+    (subjectKey.toLowerCase().startsWith("tiktok:") ||
+      publicPayload.providerSlug === "tiktok")
+  ) {
+    const host = new URL(publicPayload.productUrl).hostname.toLowerCase();
+    if (!TIKTOK_ALLOWED_PUBLIC_HOSTS.has(host)) {
+      throw new Error("WATCHTOWER_SIGNAL_PUBLIC_PAYLOAD_VALUE_INVALID");
+    }
+  }
 
   const privatePayload = jsonObject(
     input.privatePayload,

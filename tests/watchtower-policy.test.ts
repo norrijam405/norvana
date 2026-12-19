@@ -413,14 +413,18 @@ test("claim and finalization fail closed on active harness multiplicity", async 
 
 test("concurrent harness claim/finalization ordering preserves uniqueness checks", async () => {
   const { readFile } = await import("node:fs/promises");
-  const claimSource = await readFile(
-    new URL("../src/app/api/watchtower/runs/claim/route.ts", import.meta.url),
-    "utf8"
-  );
-  const resultSource = await readFile(
-    new URL("../src/app/api/watchtower/runs/[id]/result/route.ts", import.meta.url),
-    "utf8"
-  );
+  const claimSource = (
+    await readFile(
+      new URL("../src/app/api/watchtower/runs/claim/route.ts", import.meta.url),
+      "utf8"
+    )
+  ).replace(/\r\n/g, "\n");
+  const resultSource = (
+    await readFile(
+      new URL("../src/app/api/watchtower/runs/[id]/result/route.ts", import.meta.url),
+      "utf8"
+    )
+  ).replace(/\r\n/g, "\n");
 
   const claimLock = claimSource.indexOf("pg_advisory_xact_lock");
   const claimInvariant = claimSource.indexOf("const activeInvariant = evaluateActiveHarnessInvariant");

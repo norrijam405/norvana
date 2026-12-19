@@ -23,6 +23,13 @@ function candidateUrl(basePath) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === "next/server") {
+    const nextServerPath = resolvePath(root, "node_modules", "next", "server.js");
+    if (isFile(nextServerPath)) {
+      return { url: pathToFileURL(nextServerPath).href, shortCircuit: true };
+    }
+  }
+
   if (specifier.startsWith("@/")) {
     const mapped = candidateUrl(resolvePath(root, "src", specifier.slice(2)));
     if (mapped) return { url: mapped, shortCircuit: true };
