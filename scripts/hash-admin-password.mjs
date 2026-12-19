@@ -8,7 +8,7 @@ if (!password || password.length < 12) {
 
 const iterations = 310000;
 const salt = randomBytes(24).toString("hex");
-const digest = pbkdf2Sync(password, salt, iterations, 64, "sha256").toString("hex");
+const digest = pbkdf2Sync(password, Buffer.from(salt, "hex"), iterations, 64, "sha256").toString("hex");
 const hash = `pbkdf2:${iterations}:sha256:${digest}`;
 const sessionSecret = randomBytes(48).toString("hex");
 const recoverySecret = randomBytes(32).toString("hex");

@@ -21,7 +21,8 @@
     "test:watchtower-signals": "node --test --experimental-strip-types tests/watchtower-signal-bus-r0.test.ts",
     "test:tiktok-observation": "node --test --experimental-strip-types --experimental-loader ./scripts/node-ts-alias-loader.mjs tests/tiktok-observation-watchtower-r0.test.ts",
     "test:intelligence-delivery": "node --test --experimental-strip-types --experimental-loader ./scripts/node-ts-alias-loader.mjs tests/acre-era-intelligence-delivery-r0.test.ts",
-    "verify:awin-local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-awin-local.ps1"
+    "verify:awin-local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-awin-local.ps1",
+    "test:admin-password": "node --test tests/admin-password-helper.test.mjs"
   },
   "dependencies": {
     "@stripe/stripe-js": "^9.10.0",
